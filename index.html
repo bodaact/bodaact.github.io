@@ -1,0 +1,162 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MG-CORE</title><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#4f46e5"><meta name="apple-mobile-web-app-title" content="MG-CORE"><style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:430px;font:15px/1.4 system-ui,sans-serif;color:#111;padding:0 12px 90px;overflow-wrap:anywhere}
+h1{font-size:22px}button,input,textarea{font:inherit}button{border:0;border-radius:10px;background:#ededf2;padding:9px 14px;font-weight:700;cursor:pointer}
+.p{background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff}input,textarea{width:100%;border:1px solid #ccc;border-radius:10px;padding:11px;margin:5px 0;font-size:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.av{width:76px;height:76px;border-radius:50%;object-fit:cover;background:linear-gradient(135deg,#2563eb,#7c3aed)}
+article{border:1px solid #e7e7ef;border-radius:14px;padding:10px;margin:12px 0}article>img{width:100%;border-radius:10px}
+[hidden]{display:none!important}nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;background:#fff;border-top:1px solid #ddd;display:flex;justify-content:space-around;padding:8px}
+#msg{position:fixed;bottom:70px;left:12px;right:12px;margin:auto;max-width:400px;background:#111;color:#fff;border-radius:10px;padding:10px}#msg:empty{display:none}
+.av{padding:3px;border:3px solid #7c3aed}.stats{display:flex;justify-content:space-around;text-align:center}.stats b{display:block;font-size:18px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.grid img{width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer}h1{background:linear-gradient(90deg,#2563eb,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{border-radius:18px 18px 0 0;box-shadow:0 -3px 14px #0001;align-items:flex-end}nav button{background:none;font-size:11px;padding:4px 10px}nav svg{display:block;margin:auto;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button:nth-child(3) svg{width:48px;height:48px;padding:11px;margin-top:-24px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;box-shadow:0 0 16px #7c3aed88}
+.top{display:flex;align-items:center;gap:16px}.top .stats{flex:1}.av{width:86px;height:86px;flex:none}.wide{flex:1}article{box-shadow:0 3px 14px #0001}.grid{margin:12px -12px}
+body{padding:0 10px 100px}h1{display:none}.out h1{display:block}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 0;font-size:21px;font-weight:800}.bar b{flex:1}button.ic{background:none;padding:4px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.ring{display:block;flex:none;width:62px;height:62px;border-radius:50%;padding:3px;background:linear-gradient(200deg,#2563eb,#7c3aed,#c026d3);position:relative;margin:auto}
+.ring>span,.ring>img{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid #fff;background:#fff;object-fit:cover;color:#4f46e5}
+.ring.big{width:86px;height:86px;margin:0}.badge{position:absolute;bottom:-4px;left:12px;background:#e11d48;color:#fff;font-size:9px;border-radius:4px;padding:1px 5px}.plus{position:absolute;right:-2px;bottom:0;width:24px;height:24px;border-radius:50%;background:#2563eb;color:#fff;border:2px solid #fff;display:grid;place-items:center}
+.bio{white-space:pre-line;margin:6px 0}.chip{font-size:12px;padding:6px 9px;background:#f1f1f6;border-radius:9px;font-weight:600;white-space:nowrap}
+.plats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#fff;box-shadow:0 2px 10px #0001;border-radius:10px;padding:6px;margin:8px 0 2px}.plats div{font-size:10px;overflow:hidden}.plats i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;color:#fff;font-style:normal;font-weight:800;margin-right:3px}
+.note{font-size:11px;color:#666}.two{display:flex;gap:6px;margin:8px 0}.two>button{flex:1}
+.hi{display:flex;justify-content:space-between;text-align:center;font-size:12px;margin:10px 0 6px}.hi button{background:none;padding:0;font-weight:500}
+.tabs{display:flex;justify-content:space-between;margin:4px 0}.tabs button{font-size:12px;padding:6px 10px;background:#f4f4f8}.tabs button.p{background:linear-gradient(90deg,#2563eb,#7c3aed)}
+.tools{display:flex;gap:5px;align-items:center}.tools input{flex:1;min-width:0;font-size:16px;padding:6px 10px;border:0;background:#eee;border-radius:18px}
+.icons{display:grid;grid-template-columns:repeat(4,1fr);margin-top:6px}.icons button{background:none;border-radius:0;border-bottom:2px solid transparent}.icons button.on{border-color:#4f46e5;color:#4f46e5}
+.grid{margin:2px -10px}.head{display:flex;gap:8px;align-items:center}.head img,.head>span{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#7c3aed}
+.grid img{aspect-ratio:2/1}.two>.inv{flex:none;width:46px}.badge{bottom:-2px}.hi .ring{margin-bottom:5px}</style></head><body><h1>MG-CORE</h1><main id="app">Loading…</main><div id="msg" role="status"></div><nav id="nav" hidden></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// PASTE YOUR TWO PUBLIC VALUES HERE. Never paste a secret or service_role key.
+const URL_ = "https://pudopznbksxpmjlwefsq.supabase.co";
+const KEY = "sb_publishable_eep4-eKLmOUubM51Gbw4yQ_nn-ENoRw";
+
+const CONTACT = "sodaact223@gmail.com";
+let recovering=location.hash.includes('type=recovery');
+const app=document.getElementById('app'),nav=document.getElementById('nav');let db,me,t;
+const FRIENDLY=[[/missing email or phone/i,'Type your email address in the Email box.'],[/email not confirmed/i,'Confirm your email first. Check your inbox and spam.'],[/invalid login/i,'Wrong email or password.'],[/you can only request this after|rate limit/i,'Please wait a minute, then try again.'],[/row-level security.*(messages|comments)/i,'This person has limited who can do that.']];
+const say=m=>{m=(FRIENDLY.find(x=>x[0].test(m))||[0,m])[1];const n=document.getElementById('msg');n.textContent=m;clearTimeout(t);t=setTimeout(()=>n.textContent='',4000)};
+const E=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props||{});n.append(...kids.filter(k=>k!=null));return n};
+const B=(text,fn,cls)=>{const b=E('button',{type:'button',className:cls||''},text);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){say(e.message)}b.disabled=false};return b};
+const ok=r=>{if(r.error)throw r.error;return r};
+const url=p=>db.storage.from('photos').getPublicUrl(p).data.publicUrl;
+const field=(ph,type)=>E('input',{placeholder:ph,type:type||'text',ariaLabel:ph});
+
+const IC={menu:'M4 7h16M4 12h16M4 17h16',plus:'M12 5v14M5 12h14',grid:'M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16',reel:'M4 4h16v16H4zM4 9h16M9 4l3 5M14 4l3 5M10 12l5 3-5 3z',play:'M7 4l13 8-13 8z',user:'M12 4a4 4 0 100 8 4 4 0 000-8zM5 20c1-6 13-6 14 0',tag:'M4 4h8l8 8-8 8-8-8zM8 8h.01',note:'M9 18V5l11-2v13M6 21a3 3 0 100-6 3 3 0 000 6zM17 19a3 3 0 100-6 3 3 0 000 6z',film:'M4 5h16v14H4zM8 5v14M16 5v14',live:'M12 10a2 2 0 100 4 2 2 0 000-4zM7 7a7 7 0 000 10M17 7a7 7 0 010 10',share:'M14 5l6 6-6 6v-4c-5 0-8 2-10 6 0-6 3-10 10-10z'};
+const icon=n=>{const s=E('span');s.innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="'+IC[n]+'"/></svg>';return s.firstChild};
+const IB=(n,label,fn,cls)=>{const b=B('',fn,cls||'ic');b.append(icon(n));b.ariaLabel=label;return b};
+const soon=what=>()=>say(what+' is not built yet.');
+const share=async()=>{const d={title:'MG-CORE',url:location.origin};if(navigator.share)await navigator.share(d).catch(()=>{});else{try{await navigator.clipboard.writeText(d.url);say('Link copied.')}catch{prompt('Copy this link:',d.url)}}};
+const ago=d=>{const m=Math.max(1,Math.round((Date.now()-new Date(d))/60000));return m<60?m+'m':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+'d'};
+
+async function upload(file){
+  if(!file)throw Error('Choose a photo first.');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Use a JPG, PNG or WebP photo.');
+  if(file.size>5242880)throw Error('Photo must be under 5 MB.');
+  const path=me.id+'/'+crypto.randomUUID();ok(await db.storage.from('photos').upload(path,file));return path;
+}
+function rules(back){
+  app.replaceChildren(E('h2',{},'Privacy and community rules (draft)'),
+    E('p',{},'We store your email, username, bio, photos, posts, comments, likes, follows, blocks and reports to run MG-CORE. Supabase hosts the data and Netlify hosts the site. Signed-in members can see your profile and posts. Anyone with a photo link can view that photo.'),
+    E('p',{},'You can delete your posts or your whole account from your Profile. Deleted data may remain in provider backups for a time.'),
+    E('p',{},'Rules: be 13 or older. No harassment, hate, threats, sexual content, illegal content or other people\'s work without permission. We may remove posts and accounts that break these rules.'),
+    E('p',{},'Questions or takedown requests: '+CONTACT),B('Back',back,'p'));
+}
+function newPassword(){
+  nav.hidden=true;const pass=field('New password, 8+ characters','password');
+  app.replaceChildren(pass,B('Save new password',async()=>{if(pass.value.length<8)throw Error('Password needs 8 or more characters.');ok(await db.auth.updateUser({password:pass.value}));recovering=false;history.replaceState(null,'',location.pathname);nav.hidden=false;say('Password changed.');await home()},'p'));
+}
+async function deleteAccount(){
+  if(prompt('This removes your account, posts and photos. Type DELETE to confirm.')!=='DELETE')return;
+  for(;;){const files=ok(await db.storage.from('photos').list(me.id,{limit:100})).data;if(!files.length)break;
+    const gone=ok(await db.storage.from('photos').remove(files.map(f=>me.id+'/'+f.name))).data;if(!gone.length)throw Error('Could not remove photos. Account not deleted.');}
+  ok(await db.rpc('delete_me'));await db.auth.signOut({scope:'local'});say('Account deleted.');
+}
+function auth(){
+  nav.hidden=true;document.body.className='out';
+  const name=field('Username (only to create an account)'),mail=field('Email','email'),pass=field('Password, 8+ characters','password'),age=E('input',{type:'checkbox',style:'width:auto'});
+  app.replaceChildren(mail,pass,name,E('label',{},age,' I am 13 or older. My posts and photos can be seen by others.'),E('div',{className:'row'},
+    B('Sign in',async()=>{ok(await db.auth.signInWithPassword({email:mail.value.trim(),password:pass.value}))},'p'),
+    B('Create account',async()=>{const u=name.value.trim().toLowerCase();
+      if(!/^[a-z0-9_.]{3,20}$/.test(u))throw Error('Username: 3 to 20 letters, numbers, _ or .');
+      if(!age.checked)throw Error('Please confirm the age box.');
+      if(pass.value.length<8)throw Error('Password needs 8 or more characters.');
+      const r=ok(await db.auth.signUp({email:mail.value.trim(),password:pass.value,options:{data:{username:u},emailRedirectTo:location.origin}}));
+      if(!r.data.session)say('Check your email to confirm your account.')}),
+    B('Forgot password',async()=>{if(!mail.value.trim())throw Error('Type your email first.');ok(await db.auth.resetPasswordForEmail(mail.value.trim(),{redirectTo:location.origin}));say('If that account exists, a reset email is on its way.')}),
+    B('Privacy and rules',()=>rules(auth))));
+}
+async function posts(userId){
+  let q=db.from('posts').select('*,profiles!posts_user_id_fkey(username,avatar),likes(user_id),comments(id,body,user_id,profiles!comments_user_id_fkey(username))').order('created_at',{ascending:false}).limit(50);
+  if(userId)q=q.eq('user_id',userId);
+  return ok(await q).data;
+}
+function card(p,again){
+  const liked=p.likes.some(l=>l.user_id===me.id),mine=p.user_id===me.id,input=field('Add a comment');input.maxLength=500;
+  return E('article',{},E('div',{className:'head'},p.profiles.avatar?E('img',{src:url(p.profiles.avatar),alt:''}):E('span'),E('div',{},B(p.profiles.username,()=>profile(p.user_id),'ic'),E('div',{className:'note'},ago(p.created_at)))),E('p',{className:'bio'},p.caption),E('img',{src:url(p.image),alt:p.caption||'Post photo',loading:'lazy'}),
+    E('div',{className:'row'},B((liked?'♥ ':'♡ ')+p.likes.length,async()=>{ok(await(liked?db.from('likes').delete().match({post_id:p.id,user_id:me.id}):db.from('likes').insert({post_id:p.id})));await again()}),
+      mine?B('Delete',async()=>{if(!confirm('Delete this post?'))return;ok(await db.from('posts').delete().eq('id',p.id));await db.storage.from('photos').remove([p.image]);await again()})
+      :B('Report',async()=>{const r=await db.from('reports').insert({post_id:p.id});if(r.error&&r.error.code!=='23505')throw r.error;say('Report sent.')}),B('Share',share)),
+    ...p.comments.sort((a,b)=>a.id-b.id).map(c=>E('div',{className:'row'},E('b',{},c.profiles.username),E('span',{},c.body),c.user_id===me.id?B('×',async()=>{ok(await db.from('comments').delete().eq('id',c.id));await again()}):null)),
+    input,B('Comment',async()=>{const body=input.value.trim();if(!body)return;ok(await db.from('comments').insert({post_id:p.id,body}));await again()}));
+}
+let tab='For You';
+async function home(){await profile(me.id,true)}
+async function profile(id,isHome){
+  const u=ok(await db.from('profiles').select().eq('id',id).single()).data,list=await posts(id),mine=id===me.id;
+  const count=async col=>ok(await db.from('follows').select('*',{count:'exact',head:true}).eq(col,id)).count;
+  const followers=await count('followed'),following=await count('follower');
+  const reload=()=>profile(id,isHome);
+  const pic=()=>u.avatar?E('img',{src:url(u.avatar),alt:'Profile photo'}):E('span',{},icon('user'));
+  const out=[];
+  const bio=E('textarea',{value:u.bio,maxLength:150,rows:3,ariaLabel:'Bio'}),nm=field('Name');nm.value=u.name||'';nm.maxLength=40;
+  const file=E('input',{type:'file',accept:'image/*',ariaLabel:'Profile photo'});
+  const form=E('div',{hidden:true},nm,bio,file,E('div',{className:'row'},B('Save profile',async()=>{const c={name:nm.value.trim(),bio:bio.value.trim()};if(file.files[0])c.avatar=await upload(file.files[0]);ok(await db.from('profiles').update(c).eq('id',me.id));await reload()},'p'),B('Sign out',async()=>{ok(await db.auth.signOut())}),B('Privacy and rules',()=>rules(reload)),B('Delete account',deleteAccount)));
+  const edit=()=>{form.hidden=!form.hidden;if(!form.hidden)form.scrollIntoView({block:'center'})};
+  out.push(E('div',{className:'bar'},IB('menu','Menu',edit),E('b',{},u.username),IB('plus','New post',create),IB('menu','Settings',edit)));
+  const ring=E('div',{className:'ring big'},pic(),mine?E('i',{className:'plus'},'+'):null);if(mine){ring.onclick=edit;ring.style.cursor='pointer'}
+  out.push(E('div',{className:'top'},ring,E('div',{className:'stats'},...[[list.length,'posts'],[followers,'followers'],[following,'following']].map(([n,l])=>E('div',{},E('b',{},String(n)),l)))));
+  out.push(E('div',{},E('b',{},u.name||u.username)),E('div',{className:'bio'},u.bio),E('div',{className:'row'},E('span',{className:'chip'},'🔗 mg-core'),E('span',{className:'chip'},'🔗 '+location.host)));
+  out.push(E('div',{className:'plats'},...[['TikTok','♪','#111'],['Instagram','◎','#c026d3'],['Facebook','f','#1877f2'],['YouTube','▶','#e11d48']].map(([n,g,c])=>{const i=E('i',{},g);i.style.background=c;return E('div',{},i,E('b',{},n),E('div',{},'Not connected'))})));
+  let first;
+  if(mine)first=B('Edit profile',edit,'p');
+  else{const f=ok(await db.from('follows').select().match({follower:me.id,followed:id})).data.length;
+    first=B(f?'Following':'+ Follow',async()=>{ok(await(f?db.from('follows').delete().match({follower:me.id,followed:id}):db.from('follows').insert({followed:id})));await reload()},'p')}
+  out.push(E('div',{className:'two'},first,B('Message',soon('Messaging')),IB('user','Invite',share,'inv')));
+  if(!mine)out.push(B('Block',async()=>{if(!confirm('Block this person?'))return;ok(await db.from('blocks').insert({blocked:id}));say('Blocked. Unblock from your Profile.');await home()}));
+  out.push(form);
+  if(mine){const bl=ok(await db.from('blocks').select('blocked,profiles!blocks_blocked_fkey(username)')).data;
+    form.append(...bl.map(x=>B('Unblock @'+x.profiles.username,async()=>{ok(await db.from('blocks').delete().match({blocker:me.id,blocked:x.blocked}));await reload()})))}
+  out.push(E('div',{className:'hi'},...[['Music','note'],['Movies','film'],['Creators','user'],['Live','live'],['Deals','tag']].map(([n,ic],i)=>{const b=B('',n==='Creators'?search:soon(n));b.append(E('span',{className:'ring'},i<4&&list[i]?E('img',{src:url(list[i].image),alt:''}):E('span',{},icon(ic)),n==='Live'?E('i',{className:'badge'},'SOON'):null),n);return b})));
+  const feed=E('div'),grid=E('div',{className:'grid'});
+  const open=p=>{app.replaceChildren(B('← Back',reload),card(p,async()=>{const n=(await posts(id)).find(x=>x.id===p.id);if(n)open(n);else await reload()}))};
+  const fill=q=>{const m=list.filter(p=>p.caption.toLowerCase().includes(q));grid.replaceChildren(...m.map(p=>E('img',{src:url(p.image),alt:p.caption||'Post photo',onclick:()=>open(p)})))};
+  const showFeed=async()=>{let all=await posts();if(tab==='Following'){const f=ok(await db.from('follows').select('followed').eq('follower',me.id)).data.map(x=>x.followed);all=all.filter(p=>f.includes(p.user_id))}
+    feed.replaceChildren(...(all.length?all.map(p=>card(p,reload)):[E('p',{},tab==='Following'?'Follow creators to see their posts here.':'No posts yet. Tap + to make the first one.')]))};
+  if(isHome){const tabs=E('div',{className:'tabs'});const draw=()=>tabs.replaceChildren(...['For You','Following','Shorts','Reels','Watch'].map((t,i)=>B(t,i>1?soon(t):async()=>{tab=t;draw();await showFeed()},tab===t?'p':'')));draw();out.push(tabs)}
+  const q=field('Search '+u.username+'…');q.oninput=()=>fill(q.value.trim().toLowerCase());
+  out.push(E('div',{className:'tools'},q,B('✦ Create something with AI',()=>{create();say('No AI is connected yet. Write your own post.')},'chip'),B('Reel',soon('Video'),'chip')));
+  const icons=E('div',{className:'icons'},IB('grid','Posts',()=>fill(''),'on'),IB('reel','Reels',soon('Reels')),IB('play','Videos',soon('Video')),IB('user','Tagged',soon('Tagging')));
+  out.push(icons,grid);fill('');
+  if(isHome){out.push(feed);await showFeed()}
+  app.replaceChildren(...out);
+}
+function create(){
+  const file=E('input',{type:'file',accept:'image/*',ariaLabel:'Photo'}),text=E('textarea',{placeholder:"What's on your mind?",maxLength:1000,ariaLabel:'Caption'});
+  app.replaceChildren(file,text,B('Share post',async()=>{const image=await upload(file.files[0]);ok(await db.from('posts').insert({image,caption:text.value.trim()}));await home()},'p'));
+}
+function search(){
+  const q=field('Search usernames'),out=E('div');
+  app.replaceChildren(q,B('Search',async()=>{const v=q.value.trim().toLowerCase().replace(/[^a-z0-9_.]/g,'');const r=ok(await db.from('profiles').select().ilike('username','%'+v+'%').limit(30)).data;
+    out.replaceChildren(...(r.length?r.map(u=>E('div',{className:'row'},B('@'+u.username,()=>profile(u.id)))):[E('p',{},'No one found.')]))},'p'),out);
+}
+if(KEY.startsWith('PASTE'))app.textContent='Almost there: add your Supabase URL and public key in index.html.';
+else if(!window.supabase)app.textContent='Could not load. Check your connection and reload.';
+else{
+  db=supabase.createClient(URL_,KEY);
+  [['Home',home,'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],['Reels',soon('Reels'),'M4 4h16v16H4zM4 9h16M9 4l3 5M14 4l3 5M10 12l5 3-5 3z'],['Create',create,'M12 5v14M5 12h14'],['Search',search,'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4'],['Profile',()=>profile(me.id),'M12 4a4 4 0 100 8 4 4 0 000-8zM5 20c1-6 13-6 14 0']].forEach(([n,f,d])=>{const b=B(n,f);b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>');nav.append(b)});
+  let current;
+  addEventListener('DOMContentLoaded',()=>db.auth.onAuthStateChange((e,s)=>setTimeout(()=>{if(e==='PASSWORD_RECOVERY')recovering=true;if(recovering&&s){me=s.user;current=me.id;newPassword();return}const id=s?.user?.id||null;if(id===current)return;current=id;me=s?.user;
+    if(me){nav.hidden=false;document.body.className='';home().catch(x=>say(x.message))}else auth()},0)));
+}
+</script><script src="more.js"></script><script src="settings.js"></script><script src="camera.js"></script><script src="hub.js"></script><script src="effects.js"></script><script src="connect.js"></script><script src="plus.js"></script><script src="studio.js"></script><script src="bonus.js"></script><script src="social.js"></script><script src="chrissy-skills.js"></script><script src="tidy.js"></script><script src="camstudio.js"></script></body></html>
