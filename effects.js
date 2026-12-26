@@ -37,11 +37,12 @@ function replace(g,cv){
     if(mask.width!==w||mask.height!==h){mask.width=w;mask.height=h}
     const img=mg.createImageData(w,h);for(let i=0;i<a.length;i++)img.data[i*4+3]=(flip?1-a[i]:a[i])*255;mg.putImageData(img,0,0);
     pg.globalCompositeOperation='source-over';pg.clearRect(0,0,720,1280);pg.drawImage(cv,0,0);pg.globalCompositeOperation='destination-in';pg.drawImage(mask,0,0,720,1280);
-    world(g,cv);g.drawImage(person,0,0);
+    if(bg==='custom'&&window.mgWorldPaint)window.mgWorldPaint(g);else world(g,cv);g.drawImage(person,0,0);
   });
 }
 const find=cv=>mesh.detectForVideo(cv,performance.now()).faceLandmarks?.[0];
 window.mgFace={load:needFace,find};
+window.mgBg={load:needSeg,set:k=>bg=k,get:()=>bg};
 function faces(g,p){
   if(!p)return;
   const X=i=>p[i].x*720,Y=i=>p[i].y*1280,w=Math.abs(X(454)-X(234));
