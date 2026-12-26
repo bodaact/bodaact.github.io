@@ -41,6 +41,7 @@ function replace(g,cv){
   });
 }
 const find=cv=>mesh.detectForVideo(cv,performance.now()).faceLandmarks?.[0];
+window.mgFace={load:needFace,find};
 function faces(g,p){
   if(!p)return;
   const X=i=>p[i].x*720,Y=i=>p[i].y*1280,w=Math.abs(X(454)-X(234));
