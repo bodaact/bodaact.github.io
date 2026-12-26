@@ -27,7 +27,7 @@ camera=async function(){
   const mk=(label,face,fn,cls)=>{const x=B(face,fn,cls||'cs-ic');x.setAttribute('aria-label',label);return x};
   const tool=(icon,label,fn)=>{const x=mk(label,'',fn,'cs-tool');const i=E('span',{},icon);x.append(i,E('small',{},label));x.icon=i;return x};
   const flash=mk('Flash','⚡',()=>btn('Flash').click());
-  const zoomR=app.querySelector('input[type=range]')||sheet.querySelector('input[type=range]');
+  const zoomR=sheet.querySelector('input[aria-label=Zoom]');
   const zoom=mk('Zoom','1×',()=>{const v=+zoomR.value>=4?1:+zoomR.value>=2?4:2;zoomR.value=v;zoomR.oninput();zoom.textContent=v+'×'});
   const timer=mk('Timer','⏱',()=>{if(busy())return;const v=next(sel('Timer'),['0','3','10']);timer.textContent=v==='0'?'⏱':v+'s';say(v==='0'?'Timer off.':'Timer: '+v+' seconds.')});
   const top=E('div',{className:'cs-top'},mk('Close camera','✕',()=>create()),E('div',{},flash,zoom,timer),mk('Camera settings','⚙',()=>panel('All')));
