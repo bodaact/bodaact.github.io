@@ -5,7 +5,7 @@ const LIB='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODELS='https://storage.googleapis.com/mediapipe-models/';
 let resetTiles=()=>{},bg='off',face='off',grain=false,mine=null,vision,files,seg,mesh,slow=0;
 const make=(w,h)=>E('canvas',{width:w,height:h});
-const person=make(720,1280),pg=person.getContext('2d'),mask=make(1,1),mg=mask.getContext('2d'),small=make(90,160),sg=small.getContext('2d');
+const person=make(1080,1920),pg=person.getContext('2d'),mask=make(1,1),mg=mask.getContext('2d'),small=make(90,160),sg=small.getContext('2d');
 async function load(){
   if(!vision){vision=await import(LIB+'/vision_bundle.mjs')}
   if(!files)files=await vision.FilesetResolver.forVisionTasks(LIB+'/wasm');
@@ -30,14 +30,15 @@ function world(g,src){
   if(bg==='chrissy')for(let i=0;i<60;i++){g.fillStyle='#ffffff'+(i%3?'55':'aa');g.beginPath();g.arc((i*193)%720,(i*331)%1280,2+i%5,0,7);g.fill()}
 }
 function replace(g,cv){
+  pg.setTransform(1.5,0,0,1.5,0,0);
   seg.segmentForVideo(cv,performance.now(),r=>{
     const m=r.confidenceMasks[r.confidenceMasks.length-1],a=m.getAsFloat32Array(),w=m.width,h=m.height;
     // The top corners are normally background. If they read as person, the mask is reversed.
     const flip=(a[0]+a[w-1])/2>.5;
     if(mask.width!==w||mask.height!==h){mask.width=w;mask.height=h}
     const img=mg.createImageData(w,h);for(let i=0;i<a.length;i++)img.data[i*4+3]=(flip?1-a[i]:a[i])*255;mg.putImageData(img,0,0);
-    pg.globalCompositeOperation='source-over';pg.clearRect(0,0,720,1280);pg.drawImage(cv,0,0);pg.globalCompositeOperation='destination-in';pg.drawImage(mask,0,0,720,1280);
-    if(bg==='custom'&&window.mgWorldPaint)window.mgWorldPaint(g);else world(g,cv);g.drawImage(person,0,0);
+    pg.globalCompositeOperation='source-over';pg.clearRect(0,0,720,1280);pg.drawImage(cv,0,0,720,1280);pg.globalCompositeOperation='destination-in';pg.drawImage(mask,0,0,720,1280);
+    if(bg==='custom'&&window.mgWorldPaint)window.mgWorldPaint(g);else world(g,cv);g.drawImage(person,0,0,720,1280);
   });
 }
 const find=cv=>mesh.detectForVideo(cv,performance.now()).faceLandmarks?.[0];
@@ -69,7 +70,7 @@ window.mgFx=(g,cv,look)=>{
   if(bg!=='off'||face!=='off'){slow=performance.now()-t>150?slow+1:0;if(slow>20){bg=face='off';door.on=false;slow=0;resetTiles();say('This phone is too slow for that effect. It was turned off.')}}
   if(look==='Chrissy Glow'){sg.drawImage(cv,0,0,90,160);g.save();g.globalCompositeOperation='screen';g.globalAlpha=.4;g.drawImage(small,0,0,720,1280);g.restore()}
   if(grain)for(let i=0;i<900;i++){g.fillStyle=Math.random()>.5?'#fff2':'#0002';g.fillRect(Math.random()*720,Math.random()*1280,3,3)}
-  if(look==='MG Glitch')for(let i=0;i<5;i++){const y=Math.random()*1240|0;g.drawImage(cv,0,y,720,24,(Math.random()-.5)*70,y,720,24)}
+  if(look==='MG Glitch')for(let i=0;i<5;i++){const y=Math.random()*1240|0;g.drawImage(cv,0,y*1.5,1080,36,(Math.random()-.5)*70,y,720,24)}
 };
 document.head.append(E('style',{textContent:'.mg-fx-row{display:flex;gap:8px;overflow-x:auto;padding:8px 2px}.mg-fx{flex:none;width:66px;padding:7px 2px;border:2px solid transparent;font-size:22px}.mg-fx small{display:block;font-size:10px;line-height:1.2}.mg-fx.on{border-color:#7c3aed}'}));
 // Beats are made by code. They are mixed with the microphone so the video records both.

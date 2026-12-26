@@ -8,7 +8,7 @@ function draw(g,cv){
   if(key==='none')return;
   const W=720,H=1280,t=performance.now();
   const layer=(mode,fill,alpha=1)=>{g.save();g.globalCompositeOperation=mode;g.globalAlpha=alpha;g.fillStyle=fill;g.fillRect(0,0,W,H);g.restore()};
-  const self=(mode,alpha,dx=0)=>{g.save();g.globalCompositeOperation=mode;g.globalAlpha=alpha;g.drawImage(cv,dx,0);g.restore()};
+  const self=(mode,alpha,dx=0)=>{g.save();g.globalCompositeOperation=mode;g.globalAlpha=alpha;g.drawImage(cv,dx,0,720,1280);g.restore()};
   const edge=(colour,inner=230)=>{const r=g.createRadialGradient(360,640,inner,360,640,760);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,colour);layer('source-over',r)};
   const bloom=a=>{small.getContext('2d').drawImage(cv,0,0,45,80);g.save();g.globalCompositeOperation='screen';g.globalAlpha=a;g.drawImage(small,0,0,W,H);g.restore()};
   const stamp=word=>{for(let y=0;y<H;y+=6)layerLine(y);g.save();g.fillStyle='#ffb020';g.font='bold 34px monospace';g.textAlign='left';g.fillText(word,44,190);g.fillText(new Date().toLocaleDateString(),44,232);g.restore()};

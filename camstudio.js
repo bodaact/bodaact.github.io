@@ -8,7 +8,7 @@ camera=async function(){
   const main=btn('● Record'),photoBtn=btn('Photo'),done=btn('✓ Done'),time=stage.nextElementSibling,bar=app.querySelector('.bar');
   const sheet=E('div',{className:'cs-sheet',hidden:true}),kids=[...app.children].filter(e=>e!==bar&&e!==stage&&e!==time);
   const toBlob=cv.toBlob.bind(cv);
-  cv.toBlob=(done,type,q)=>{if(window.mgCamMode!=='POST')return toBlob(done,type,q);const c=E('canvas',{width:720,height:900});c.getContext('2d').drawImage(cv,0,190,720,900,0,0,720,900);c.toBlob(done,type,q)};
+  cv.toBlob=(done,type,q)=>{if(window.mgCamMode!=='POST')return toBlob(done,type,q);const c=E('canvas',{width:1080,height:1350});c.getContext('2d').drawImage(cv,0,285,1080,1350,0,0,1080,1350);c.toBlob(done,type,q)};
   const busy=()=>{if(sel('Length').disabled){say('Finish recording first.');return true}return false};
   const set=(s,v)=>{s.value=v;s.onchange()};
   const next=(s,list)=>{const v=list[(list.indexOf(s.value)+1)%list.length];set(s,v);return v};

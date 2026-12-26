@@ -1,7 +1,8 @@
 // MG-CORE camera: flip, photo, video, pause, timer, length, filters, zoom, flash, grid, text, teleprompter.
 async function camera(){
   if(!navigator.mediaDevices?.getUserMedia)throw Error('This browser cannot open the camera. Use Upload instead.');
-  const cv=E('canvas',{width:720,height:1280,className:'cam'}),g=cv.getContext('2d'),vd=E('video',{muted:true,playsInline:true,autoplay:true});
+  const cv=E('canvas',{width:1080,height:1920,className:'cam'}),g=cv.getContext('2d'),vd=E('video',{muted:true,playsInline:true,autoplay:true});
+  g.setTransform(1.5,0,0,1.5,0,0);g.imageSmoothingQuality='high';
   let stream,facing='user',mirror=true,grid=false,look='None',zoom=1,limit=15,wait=0,rec,chunks=[],used=0,since=0,busy=false,torch=false,live=true,tp=0,last=0;
   const lock=on=>app.querySelectorAll('select').forEach(x=>x.disabled=on);
   const FILTERS={None:null,'B&W':['saturation','#888'],Warm:['soft-light','#ff8a00'],Cool:['soft-light','#0077ff'],Fade:['screen','#333'],Violet:['soft-light','#7c3aed'],'Rewind 80s':['soft-light','#ff2fa0'],'Rewind 90s':['soft-light','#c8a24a'],'Rewind 2000s':['soft-light','#35d6ff'],'Dream':['overlay','rgba(168,85,247,.35)'],'Heirloom':['color','rgba(150,100,45,.55)'],'Fresh':['soft-light','rgba(34,197,94,.6)'],'Paper':['saturation','rgba(128,128,128,.55)'],'Punch':['overlay','rgba(239,68,68,.35)'],'Candy':['soft-light','rgba(236,72,153,.8)'],'Clear Blue':['soft-light','rgba(59,130,246,.7)'],'Orange Spark':['overlay','rgba(249,115,22,.4)'],'Gold':['overlay','rgba(234,179,8,.4)'],'Chrissy Glow':['soft-light','rgba(255,190,220,.6)'],'MG Glitch':['soft-light','rgba(0,255,255,.45)'],'Comic Ink':['hard-light','rgba(110,110,110,.45)']};
@@ -33,7 +34,7 @@ async function camera(){
     requestAnimationFrame(loop);
   }
   async function start(){
-    stop();torch=false;const video={facingMode:facing,width:{ideal:1280},height:{ideal:720}};
+    stop();torch=false;const video={facingMode:facing,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
     try{stream=await navigator.mediaDevices.getUserMedia({video,audio:true})}
     catch{try{stream=await navigator.mediaDevices.getUserMedia({video});say('No microphone. Video will be silent.')}catch(e){throw Error({NotAllowedError:'Camera permission was denied. Allow it in your browser settings, or go back and upload a file.',NotFoundError:'No camera was found. Go back and upload a file instead.',NotReadableError:'The camera is busy. Close other apps that use it, then try again.'}[e.name]||'The camera could not start. Go back and upload a file instead.')}}
     if(!cv.isConnected)return stop();
@@ -43,7 +44,7 @@ async function camera(){
   const locked=()=>{if(busy||(rec&&rec.state!=='inactive'))throw Error('Finish recording first.')};
   const pick=(label,opts,fn)=>{const s=E('select',{ariaLabel:label},...opts.map(([v,t])=>E('option',{value:v},t)));s.onchange=()=>fn(s.value);return s};
   async function photo(){
-    locked();busy=true;try{await countdown();if(!cv.isConnected)return;window.mgSnapshot=true;frame(false);window.mgSnapshot=false;const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));review(new File([blob],'photo.jpg',{type:'image/jpeg'}))}finally{busy=false}
+    locked();busy=true;try{await countdown();if(!cv.isConnected)return;window.mgSnapshot=true;frame(false);window.mgSnapshot=false;const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.95));review(new File([blob],'photo.jpg',{type:'image/jpeg'}))}finally{busy=false}
   }
   async function record(){
     if(busy)return;
@@ -53,7 +54,7 @@ async function camera(){
     busy=true;lock(true);try{await countdown();if(!cv.isConnected)return;
       const type=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
       const out=cv.captureStream(30);(window.mgAudioTracks?.(stream)||stream.getAudioTracks()).forEach(t=>out.addTrack(t));
-      rec=new MediaRecorder(out,{mimeType:type,videoBitsPerSecond:1800000});chunks=[];used=0;tp=0;scroll.scrollTop=0;
+      rec=new MediaRecorder(out,{mimeType:type,videoBitsPerSecond:Math.min(8e6,340e6/limit)});chunks=[];used=0;tp=0;scroll.scrollTop=0;
       rec.ondataavailable=e=>chunks.push(e.data);
       rec.onstop=()=>{const t=type.split(';')[0];review(new File(chunks,'video.'+(t==='video/mp4'?'mp4':'webm'),{type:t}))};
       since=Date.now();rec.start(1000);main.textContent='❚❚ Pause';main.hidden=!(rec.pause&&rec.resume);done.hidden=false}finally{busy=false;if(!rec||rec.state==='inactive')lock(false)}

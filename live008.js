@@ -17,9 +17,10 @@ async function lobby(events){
 }
 async function go(host,body,events){
   await load();const {url:server,token}=await call(body);
-  const L=window.LivekitClient,r=new L.Room({adaptiveStream:true,dynacast:true});room=r;
+  const L=window.LivekitClient,r=new L.Room({adaptiveStream:{pixelDensity:'screen'},dynacast:true,videoCaptureDefaults:{facingMode:'user',resolution:L.VideoPresets.h1080.resolution},publishDefaults:{videoEncoding:L.VideoPresets.h1080.encoding}});room=r;
   const video=E('video',{autoplay:true,playsInline:true,muted:host,className:'cam'}),sound=E('div',{}),count=E('b',{}),chat=E('div',{className:'lv-chat'}),input=field('Comment'),began=Date.now();
-  let ended=false;
+  let ended=false,mirrored=true;
+  if(host)video.style.transform='scaleX(-1)';
   const line=(who,text)=>{chat.append(E('div',{},E('b',{},who+' '),text));while(chat.children.length>50)chat.firstChild.remove();chat.scrollTop=chat.scrollHeight};
   const tally=()=>count.textContent='🔴 LIVE · '+(host?r.remoteParticipants.size+' watching':'watching');
   const summary=()=>{if(ended)return;ended=true;const s=Math.round((Date.now()-began)/1000);show(title('Live ended',()=>lobby(events)),E('p',{},host?'You were live for '+Math.floor(s/60)+' min '+s%60+' s.':'This live has ended.'))};
@@ -30,7 +31,7 @@ async function go(host,body,events){
   r.on('disconnected',()=>{room=null;if(video.isConnected)summary()});
   const send=async text=>{await r.localParticipant.publishData(new TextEncoder().encode(text),{reliable:true});line('You',text)};
   show(title(host?'You are live':'Watching',async()=>{await stop(host);await lobby(events)}),count,video,sound,chat,input,
-    E('div',{className:'two'},B('Send',async()=>{const t=input.value.trim();if(t){await send(t.slice(0,200));input.value=''}},'p'),B('❤️',()=>send('❤️')),host?null:B('🔊 Sound',()=>r.startAudio())),
+    E('div',{className:'two'},B('Send',async()=>{const t=input.value.trim();if(t){await send(t.slice(0,200));input.value=''}},'p'),B('❤️',()=>send('❤️')),host?B('⇋ Mirror',()=>{mirrored=!mirrored;video.style.transform=mirrored?'scaleX(-1)':''}):B('🔊 Sound',()=>r.startAudio())),
     B(host?'End Live':'Leave',finish));
   try{await r.connect(server,token);if(host){await r.localParticipant.enableCameraAndMicrophone();for(const p of r.localParticipant.videoTrackPublications.values())p.track?.attach(video)}tally()}
   catch(e){await stop(host);ended=true;await lobby(events);throw Error(host?'Could not go live. Allow the camera and microphone, then try again.':'Could not join this live.')}
