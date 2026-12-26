@@ -29,21 +29,23 @@ function world(g,src){
   if(bg==='stage')for(const x of[90,360,630]){const l=g.createLinearGradient(x,0,360,1280);l.addColorStop(0,'#fff6');l.addColorStop(1,'#fff0');g.fillStyle=l;g.beginPath();g.moveTo(x-20,0);g.lineTo(x+20,0);g.lineTo(460,1280);g.lineTo(260,1280);g.fill()}
   if(bg==='chrissy')for(let i=0;i<60;i++){g.fillStyle='#ffffff'+(i%3?'55':'aa');g.beginPath();g.arc((i*193)%720,(i*331)%1280,2+i%5,0,7);g.fill()}
 }
-function replace(g,cv){
+const segIn=make(360,640),ig=segIn.getContext('2d');
+function replace(g,cv,paint){
+  ig.drawImage(cv,0,0,360,640); // a small copy keeps background removal fast
   pg.setTransform(1.5,0,0,1.5,0,0);
-  seg.segmentForVideo(cv,performance.now(),r=>{
+  seg.segmentForVideo(segIn,performance.now(),r=>{
     const m=r.confidenceMasks[r.confidenceMasks.length-1],a=m.getAsFloat32Array(),w=m.width,h=m.height;
     // The top corners are normally background. If they read as person, the mask is reversed.
     const flip=(a[0]+a[w-1])/2>.5;
     if(mask.width!==w||mask.height!==h){mask.width=w;mask.height=h}
     const img=mg.createImageData(w,h);for(let i=0;i<a.length;i++)img.data[i*4+3]=(flip?1-a[i]:a[i])*255;mg.putImageData(img,0,0);
     pg.globalCompositeOperation='source-over';pg.clearRect(0,0,720,1280);pg.drawImage(cv,0,0,720,1280);pg.globalCompositeOperation='destination-in';pg.drawImage(mask,0,0,720,1280);
-    if(bg==='custom'&&window.mgWorldPaint)window.mgWorldPaint(g);else world(g,cv);g.drawImage(person,0,0,720,1280);
+    if(paint)paint(g);else if(bg==='custom'&&window.mgWorldPaint)window.mgWorldPaint(g);else world(g,cv);g.drawImage(person,0,0,720,1280);
   });
 }
 const find=cv=>mesh.detectForVideo(cv,performance.now()).faceLandmarks?.[0];
 window.mgFace={load:needFace,find};
-window.mgBg={load:needSeg,set:k=>bg=k,get:()=>bg};
+window.mgBg={load:needSeg,set:k=>bg=k,get:()=>bg,replace};
 function faces(g,p){
   if(!p)return;
   const X=i=>p[i].x*720,Y=i=>p[i].y*1280,w=Math.abs(X(454)-X(234));

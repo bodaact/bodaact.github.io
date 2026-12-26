@@ -15,6 +15,7 @@ const WORLDS={
   'Gold Room'(g){const b=g.createRadialGradient(W/2,H*.38,40,W/2,H/2,W);b.addColorStop(0,'#fef3c7');b.addColorStop(.5,'#b45309');b.addColorStop(1,'#451a03');g.fillStyle=b;g.fillRect(0,0,W,H)}
 };
 let world=null;
+window.mgWorlds=WORLDS;
 window.mgWorldPaint=g=>world&&WORLDS[world](g,performance.now());
 // ---- Text and stickers
 let items=[],picked=null,cam=null;

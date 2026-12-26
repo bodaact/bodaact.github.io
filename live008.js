@@ -1,13 +1,13 @@
 // Live (test) and a real Edit profile screen. Add-only: the old Events screen is still one tap away.
 (()=>{
-let room=null;
+let room=null,fx=null;
 const load=()=>window.LivekitClient?Promise.resolve():new Promise((ok,no)=>{const s=E('script',{src:'https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js'});s.onload=ok;s.onerror=()=>{s.remove();no(Error('Live did not load. Check your connection.'))};document.head.append(s)});
 async function call(body){
   const {data,error}=await db.functions.invoke('live',{body});
   if(error){let m='Live is not available right now.';try{m=(await error.context.json()).error||m}catch{}throw Error(m)}
   return data;
 }
-async function stop(host){const r=room;room=null;if(!r)return;await r.disconnect();if(host)await call({action:'end'}).catch(()=>{})}
+async function stop(host){const r=room;room=null;fx?.stop();fx=null;if(!r)return;await r.disconnect();if(host)await call({action:'end'}).catch(()=>{})}
 async function lobby(events){
   await stop();
   const name=field('Live title'),list=E('div',{}),note=E('p',{className:'note'},'Live is in testing. Anyone signed in to MG-CORE can watch. Video goes through LiveKit. Do not show anyone who has not agreed.');
@@ -27,13 +27,19 @@ async function go(host,body,events){
   const finish=async()=>{await stop(host);summary()};
   r.on('trackSubscribed',t=>{if(t.kind==='video')t.attach(video);else sound.append(t.attach())});
   r.on('participantConnected',tally);r.on('participantDisconnected',tally);
-  r.on('dataReceived',(bytes,p)=>{const text=new TextDecoder().decode(bytes).slice(0,200);line(p?.name||'member',text)});
-  r.on('disconnected',()=>{room=null;if(video.isConnected)summary()});
-  const send=async text=>{await r.localParticipant.publishData(new TextEncoder().encode(text),{reliable:true});line('You',text)};
-  show(title(host?'You are live':'Watching',async()=>{await stop(host);await lobby(events)}),count,video,sound,chat,input,
-    E('div',{className:'two'},B('Send',async()=>{const t=input.value.trim();if(t){await send(t.slice(0,200));input.value=''}},'p'),B('❤️',()=>send('❤️')),host?B('⇋ Mirror',()=>{mirrored=!mirrored;video.style.transform=mirrored?'scaleX(-1)':''}):B('🔊 Sound',()=>r.startAudio())),
+  r.on('dataReceived',(bytes,p)=>{const text=new TextDecoder().decode(bytes).slice(0,200);if(!mine?.data(text,p))line(p?.name||'member',text)});
+  r.on('disconnected',()=>{room=null;mine?.stop();if(video.isConnected)summary()});
+  const hostId=host?me.id:String(body.room||'').slice(5);
+  const mine=fx=window.mgRoom?.({r,L,host,hostId,video});
+  const send=async text=>{await r.localParticipant.publishData(new TextEncoder().encode(text),{reliable:true});line('You',text);mine?.sent(text)};
+  show(title(host?'You are live':'Watching',async()=>{await stop(host);await lobby(events)}),count,video,sound,mine?.node,chat,input,
+    E('div',{className:'two'},B('Send',async()=>{const t=input.value.trim();if(t){await send(t.slice(0,200));input.value=''}},'p'),B('❤️',()=>send('❤️')),host?B('⇋ Mirror',()=>{mirrored=!mirrored;(mine?.view()||video).style.transform=mirrored?'scaleX(-1)':''}):B('🔊 Sound',()=>r.startAudio())),
     B(host?'End Live':'Leave',finish));
-  try{await r.connect(server,token);if(host){await r.localParticipant.enableCameraAndMicrophone();for(const p of r.localParticipant.videoTrackPublications.values())p.track?.attach(video)}tally()}
+  try{await r.connect(server,token);if(host){
+      let roomOn=false;
+      if(mine)try{await r.localParticipant.setMicrophoneEnabled(true);await mine.start();roomOn=true}catch{mine.plain()}
+      if(!roomOn){await r.localParticipant.enableCameraAndMicrophone();for(const p of r.localParticipant.videoTrackPublications.values())p.track?.attach(video)}
+    }tally()}
   catch(e){await stop(host);ended=true;await lobby(events);throw Error(host?'Could not go live. Allow the camera and microphone, then try again.':'Could not join this live.')}
   // Leaving the screen any other way also ends it.
   const watch=setInterval(()=>{if(!video.isConnected){clearInterval(watch);if(room===r)stop(host)}},500);
