@@ -36,7 +36,27 @@ let recovering=location.hash.includes('type=recovery');
 const app=document.getElementById('app'),nav=document.getElementById('nav');let db,me,t;
 const FRIENDLY=[[/missing email or phone/i,'Type your email address in the Email box.'],[/email not confirmed/i,'Confirm your email first. Check your inbox and spam.'],[/invalid login/i,'Wrong email or password.'],[/you can only request this after|rate limit/i,'Please wait a minute, then try again.'],[/row-level security.*(messages|comments)/i,'This person has limited who can do that.']];
 const say=m=>{m=(FRIENDLY.find(x=>x[0].test(m))||[0,m])[1];const n=document.getElementById('msg');n.textContent=m;clearTimeout(t);t=setTimeout(()=>n.textContent='',4000)};
-const E=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props||{});n.append(...kids.filter(k=>k!=null));return n};
+const photoUrlCache=new Map();
+const signedPhotoUrl=async path=>{
+  const hit=photoUrlCache.get(path);
+  if(hit&&hit.expires>Date.now())return hit.url;
+  const r=await db.storage.from('photos').createSignedUrl(path,3600);
+  if(r.error)throw r.error;
+  photoUrlCache.set(path,{url:r.data.signedUrl,expires:Date.now()+3300*1000});
+  return r.data.signedUrl;
+};
+const url=p=>p?'mg-private-photo:'+p:'';
+const E=(tag,props,...kids)=>{
+  const n=document.createElement(tag),p={...(props||{})};
+  const privatePath=typeof p.src==='string'&&p.src.startsWith('mg-private-photo:')?p.src.slice(17):null;
+  if(privatePath)delete p.src;
+  Object.assign(n,p);
+  if(privatePath){
+    n.dataset.privatePhotoPath=privatePath;
+    signedPhotoUrl(privatePath).then(s=>{n.src=s}).catch(()=>{n.removeAttribute('src');n.dataset.photoError='true';n.alt=n.alt||'Private photo unavailable'});
+  }
+  n.append(...kids.filter(k=>k!=null));return n;
+};
 const B=(text,fn,cls)=>{const b=E('button',{type:'button',className:cls||''},text);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){say(e.message)}b.disabled=false};return b};
 const ok=r=>{if(r.error)throw r.error;return r};
 const url=p=>db.storage.from('photos').getPublicUrl(p).data.publicUrl;
@@ -57,7 +77,7 @@ async function upload(file){
 }
 function rules(back){
   app.replaceChildren(E('h2',{},'Privacy and community rules (draft)'),
-    E('p',{},'We store your email, username, bio, photos, posts, comments, likes, follows, blocks and reports to run MG-CORE. Supabase hosts the data and Netlify hosts the site. Signed-in members can see your profile and posts. Anyone with a photo link can view that photo.'),
+    E('p',{},'We store your email, username, bio, photos, posts, comments, likes, follows, blocks and reports to run MG-CORE. Supabase hosts the data and Netlify hosts the site. Signed-in members can see your profile and posts. Your stored photos are private. Only the account that owns a photo can access it; public photo links are disabled.'),
     E('p',{},'You can delete your posts or your whole account from your Profile. Deleted data may remain in provider backups for a time.'),
     E('p',{},'Rules: be 13 or older. No harassment, hate, threats, sexual content, illegal content or other people\'s work without permission. We may remove posts and accounts that break these rules.'),
     E('p',{},'Questions or takedown requests: '+CONTACT),B('Back',back,'p'));
