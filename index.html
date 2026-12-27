@@ -39,7 +39,22 @@ const say=m=>{m=(FRIENDLY.find(x=>x[0].test(m))||[0,m])[1];const n=document.getE
 const E=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props||{});n.append(...kids.filter(k=>k!=null));return n};
 const B=(text,fn,cls)=>{const b=E('button',{type:'button',className:cls||''},text);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){say(e.message)}b.disabled=false};return b};
 const ok=r=>{if(r.error)throw r.error;return r};
-const url=p=>db.storage.from('photos').getPublicUrl(p).data.publicUrl;
+const privateMediaCache=new Map();
+async function privateMediaUrl(path){
+  if(!path)throw new Error('No media path.');
+  if(privateMediaCache.has(path))return privateMediaCache.get(path);
+  const r=await db.storage.from('photos').download(path);
+  if(r.error)throw r.error;
+  const src=URL.createObjectURL(r.data);privateMediaCache.set(path,src);return src;
+}
+function privateMedia(el,path){
+  if(!path)return el;
+  el.dataset.privatePath=path;
+  privateMediaUrl(path).then(src=>{if(el.isConnected&&el.dataset.privatePath===path)el.src=src;})
+    .catch(()=>{if(el.isConnected){el.removeAttribute('src');el.classList.add('media-private');el.title='Private media: only the owner can view this file.';}});
+  return el;
+}
+function clearPrivateMediaCache(){for(const src of privateMediaCache.values())URL.revokeObjectURL(src);privateMediaCache.clear();}
 const field=(ph,type)=>E('input',{placeholder:ph,type:type||'text',ariaLabel:ph});
 
 const IC={menu:'M4 7h16M4 12h16M4 17h16',plus:'M12 5v14M5 12h14',grid:'M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16',reel:'M4 4h16v16H4zM4 9h16M9 4l3 5M14 4l3 5M10 12l5 3-5 3z',play:'M7 4l13 8-13 8z',user:'M12 4a4 4 0 100 8 4 4 0 000-8zM5 20c1-6 13-6 14 0',tag:'M4 4h8l8 8-8 8-8-8zM8 8h.01',note:'M9 18V5l11-2v13M6 21a3 3 0 100-6 3 3 0 000 6zM17 19a3 3 0 100-6 3 3 0 000 6z',film:'M4 5h16v14H4zM8 5v14M16 5v14',live:'M12 10a2 2 0 100 4 2 2 0 000-4zM7 7a7 7 0 000 10M17 7a7 7 0 010 10',share:'M14 5l6 6-6 6v-4c-5 0-8 2-10 6 0-6 3-10 10-10z'};
@@ -57,7 +72,7 @@ async function upload(file){
 }
 function rules(back){
   app.replaceChildren(E('h2',{},'Privacy and community rules (draft)'),
-    E('p',{},'We store your email, username, bio, photos, posts, comments, likes, follows, blocks and reports to run MG-CORE. Supabase hosts the data and Netlify hosts the site. Signed-in members can see your profile and posts. Anyone with a photo link can view that photo.'),
+    E('p',{},'We store your email, username, bio, photos, posts, comments, likes, follows, blocks and reports to run MG-CORE. Supabase hosts the data and Netlify hosts the site. Members may see profile details and post text. Uploaded photos and videos are private to the account owner; other accounts cannot retrieve them, and public file links do not grant access.'),
     E('p',{},'You can delete your posts or your whole account from your Profile. Deleted data may remain in provider backups for a time.'),
     E('p',{},'Rules: be 13 or older. No harassment, hate, threats, sexual content, illegal content or other people\'s work without permission. We may remove posts and accounts that break these rules.'),
     E('p',{},'Questions or takedown requests: '+CONTACT),B('Back',back,'p'));
@@ -75,7 +90,7 @@ async function deleteAccount(){
 function auth(){
   nav.hidden=true;document.body.className='out';
   const name=field('Username (only to create an account)'),mail=field('Email','email'),pass=field('Password, 8+ characters','password'),age=E('input',{type:'checkbox',style:'width:auto'});
-  app.replaceChildren(mail,pass,name,E('label',{},age,' I am 13 or older. My posts and photos can be seen by others.'),E('div',{className:'row'},
+  app.replaceChildren(mail,pass,name,E('label',{},age,' I am 13 or older. My profile and post text may be visible to members. My uploaded photos and videos are private to my account.'),E('div',{className:'row'},
     B('Sign in',async()=>{ok(await db.auth.signInWithPassword({email:mail.value.trim(),password:pass.value}))},'p'),
     B('Create account',async()=>{const u=name.value.trim().toLowerCase();
       if(!/^[a-z0-9_.]{3,20}$/.test(u))throw Error('Username: 3 to 20 letters, numbers, _ or .');
@@ -93,7 +108,7 @@ async function posts(userId){
 }
 function card(p,again){
   const liked=p.likes.some(l=>l.user_id===me.id),mine=p.user_id===me.id,input=field('Add a comment');input.maxLength=500;
-  return E('article',{},E('div',{className:'head'},p.profiles.avatar?E('img',{src:url(p.profiles.avatar),alt:''}):E('span'),E('div',{},B(p.profiles.username,()=>profile(p.user_id),'ic'),E('div',{className:'note'},ago(p.created_at)))),E('p',{className:'bio'},p.caption),E('img',{src:url(p.image),alt:p.caption||'Post photo',loading:'lazy'}),
+  return E('article',{},E('div',{className:'head'},p.profiles.avatar?privateMedia(E('img',{alt:''}),p.profiles.avatar):E('span'),E('div',{},B(p.profiles.username,()=>profile(p.user_id),'ic'),E('div',{className:'note'},ago(p.created_at)))),E('p',{className:'bio'},p.caption),privateMedia(VID.test(p.image)?E('video',{controls:true,playsInline:true,preload:'metadata'}):E('img',{alt:p.caption||'Post photo',loading:'lazy'}),p.image),
     E('div',{className:'row'},B((liked?'♥ ':'♡ ')+p.likes.length,async()=>{ok(await(liked?db.from('likes').delete().match({post_id:p.id,user_id:me.id}):db.from('likes').insert({post_id:p.id})));await again()}),
       mine?B('Delete',async()=>{if(!confirm('Delete this post?'))return;ok(await db.from('posts').delete().eq('id',p.id));await db.storage.from('photos').remove([p.image]);await again()})
       :B('Report',async()=>{const r=await db.from('reports').insert({post_id:p.id});if(r.error&&r.error.code!=='23505')throw r.error;say('Report sent.')}),B('Share',share)),
@@ -107,7 +122,7 @@ async function profile(id,isHome){
   const count=async col=>ok(await db.from('follows').select('*',{count:'exact',head:true}).eq(col,id)).count;
   const followers=await count('followed'),following=await count('follower');
   const reload=()=>profile(id,isHome);
-  const pic=()=>u.avatar?E('img',{src:url(u.avatar),alt:'Profile photo'}):E('span',{},icon('user'));
+  const pic=()=>u.avatar?privateMedia(E('img',{alt:'Profile photo'}),u.avatar):E('span',{},icon('user'));
   const out=[];
   const bio=E('textarea',{value:u.bio,maxLength:150,rows:3,ariaLabel:'Bio'}),nm=field('Name');nm.value=u.name||'';nm.maxLength=40;
   const file=E('input',{type:'file',accept:'image/*',ariaLabel:'Profile photo'});
@@ -127,10 +142,10 @@ async function profile(id,isHome){
   out.push(form);
   if(mine){const bl=ok(await db.from('blocks').select('blocked,profiles!blocks_blocked_fkey(username)')).data;
     form.append(...bl.map(x=>B('Unblock @'+x.profiles.username,async()=>{ok(await db.from('blocks').delete().match({blocker:me.id,blocked:x.blocked}));await reload()})))}
-  out.push(E('div',{className:'hi'},...[['Music','note'],['Movies','film'],['Creators','user'],['Live','live'],['Deals','tag']].map(([n,ic],i)=>{const b=B('',n==='Creators'?search:soon(n));b.append(E('span',{className:'ring'},i<4&&list[i]?E('img',{src:url(list[i].image),alt:''}):E('span',{},icon(ic)),n==='Live'?E('i',{className:'badge'},'SOON'):null),n);return b})));
+  out.push(E('div',{className:'hi'},...[['Music','note'],['Movies','film'],['Creators','user'],['Live','live'],['Deals','tag']].map(([n,ic],i)=>{const b=B('',n==='Creators'?search:soon(n));b.append(E('span',{className:'ring'},i<4&&list[i]?privateMedia(E('img',{alt:''}),list[i].image):E('span',{},icon(ic)),n==='Live'?E('i',{className:'badge'},'SOON'):null),n);return b})));
   const feed=E('div'),grid=E('div',{className:'grid'});
   const open=p=>{app.replaceChildren(B('← Back',reload),card(p,async()=>{const n=(await posts(id)).find(x=>x.id===p.id);if(n)open(n);else await reload()}))};
-  const fill=q=>{const m=list.filter(p=>p.caption.toLowerCase().includes(q));grid.replaceChildren(...m.map(p=>E('img',{src:url(p.image),alt:p.caption||'Post photo',onclick:()=>open(p)})))};
+  const fill=q=>{const m=list.filter(p=>p.caption.toLowerCase().includes(q));grid.replaceChildren(...m.map(p=>privateMedia(E('img',{alt:p.caption||'Post photo',onclick:()=>open(p)}),p.image)))};
   const showFeed=async()=>{let all=await posts();if(tab==='Following'){const f=ok(await db.from('follows').select('followed').eq('follower',me.id)).data.map(x=>x.followed);all=all.filter(p=>f.includes(p.user_id))}
     feed.replaceChildren(...(all.length?all.map(p=>card(p,reload)):[E('p',{},tab==='Following'?'Follow creators to see their posts here.':'No posts yet. Tap + to make the first one.')]))};
   if(isHome){const tabs=E('div',{className:'tabs'});const draw=()=>tabs.replaceChildren(...['For You','Following','Shorts','Reels','Watch'].map((t,i)=>B(t,i>1?soon(t):async()=>{tab=t;draw();await showFeed()},tab===t?'p':'')));draw();out.push(tabs)}
@@ -156,7 +171,7 @@ else{
   db=supabase.createClient(URL_,KEY);
   [['Home',home,'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],['Reels',soon('Reels'),'M4 4h16v16H4zM4 9h16M9 4l3 5M14 4l3 5M10 12l5 3-5 3z'],['Create',create,'M12 5v14M5 12h14'],['Search',search,'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4'],['Profile',()=>profile(me.id),'M12 4a4 4 0 100 8 4 4 0 000-8zM5 20c1-6 13-6 14 0']].forEach(([n,f,d])=>{const b=B(n,f);b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>');nav.append(b)});
   let current;
-  addEventListener('DOMContentLoaded',()=>db.auth.onAuthStateChange((e,s)=>setTimeout(()=>{if(e==='PASSWORD_RECOVERY')recovering=true;if(recovering&&s){me=s.user;current=me.id;newPassword();return}const id=s?.user?.id||null;if(id===current)return;current=id;me=s?.user;
+  addEventListener('DOMContentLoaded',()=>db.auth.onAuthStateChange((e,s)=>setTimeout(()=>{if(e==='PASSWORD_RECOVERY')recovering=true;if(recovering&&s){me=s.user;current=me.id;newPassword();return}const id=s?.user?.id||null;if(id===current)return;clearPrivateMediaCache();current=id;me=s?.user;
     if(me){nav.hidden=false;document.body.className='';home().catch(x=>say(x.message))}else auth()},0)));
 }
 </script><script src="more.js"></script><script src="settings.js"></script><script src="camera.js"></script><script src="hub.js"></script><script src="effects.js"></script><script src="connect.js"></script><script src="plus.js"></script><script src="studio.js"></script><script src="bonus.js"></script><script src="social.js"></script><script src="chrissy-skills.js"></script><script src="tidy.js"></script><script src="camstudio.js"></script><script src="looks008.js"></script><script src="face008.js"></script><script src="packs008.js"></script><script src="login008.js"></script><script src="live008.js"></script><script src="live-room.js"></script><script src="camtouch.js"></script></body></html>
