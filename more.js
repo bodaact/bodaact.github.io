@@ -14,7 +14,7 @@ article>video{width:100%;border-radius:10px;max-height:70vh;background:#000}.gri
 .reel .over{position:absolute;left:10px;right:10px;bottom:10px;text-shadow:0 1px 4px #000}.reel button{background:#0008;color:#fff}
 .viewer{position:fixed;inset:0;z-index:9;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;max-width:430px;margin:auto}.viewer>img,.viewer>video{width:100%;max-height:80vh;object-fit:contain}
 .stories{display:flex;gap:10px;overflow-x:auto;padding:6px 0}.stories button{background:none;padding:0;font-size:11px;width:68px;flex:none;overflow:hidden}
-.bubble{background:#f1f1f6;border-radius:16px;padding:8px 12px;margin:4px 0;width:fit-content;max-width:80%;white-space:pre-wrap}.bubble.me{margin-left:auto;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff}
+.bubble{background:#f1f1f6;border-radius:16px;padding:8px 12px;margin:4px 0;width:fit-content;max-width:80%;white-space:pre-wrap}.bubble.me{margin-left:auto;background:linear-gradient(90deg,#7c3aed,#ec4899);color:#fff}
 `}));
 
 new MutationObserver(()=>app.querySelectorAll('img').forEach(i=>{if(!VID.test(i.src))return;const v=vid(i.src,{className:i.className,muted:true,controls:i.parentElement.tagName==='ARTICLE'});v.onclick=i.onclick;i.replaceWith(v)})).observe(app,{childList:true,subtree:true});
@@ -152,7 +152,7 @@ async function chrissy(){
       const r=await fetch('/api/chrissy',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+s.access_token},body:JSON.stringify({message:text})});
       const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||(r.status===404?'Chrissy is not switched on yet.':'Chrissy could not answer. Try again.'));input.value=''}
     finally{await load()}};
-  show(title('✦ Chrissy',home),E('p',{className:'note'},'Chrissy is an AI, not a person, and can be wrong. Your chat is saved and sent to an AI provider to get replies. 20 messages a day. She cannot post, message or pay for you.'),box,input,
+  show(title('✦ Chrissy',home),E('p',{className:'note'},'Chrissy is an AI, not a person, and can be wrong. Your chat is saved and sent to an AI provider to get replies. 10 messages a day. She cannot post, message or pay for you.'),box,input,
     E('div',{className:'two'},B('Send',send,'p'),B('Clear chat',async()=>{if(!confirm('Delete your chat with Chrissy?'))return;ok(await db.from('chrissy_messages').delete().eq('user_id',me.id));await load()})));
   await load();
 }

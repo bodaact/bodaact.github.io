@@ -10,7 +10,9 @@ async function load(){
   if(!vision){vision=await import(LIB+'/vision_bundle.mjs')}
   if(!files)files=await vision.FilesetResolver.forVisionTasks(LIB+'/wasm');
 }
-const needSeg=async()=>{await load();seg=seg||await vision.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:MODELS+'image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'},runningMode:'VIDEO',outputConfidenceMasks:true,outputCategoryMask:false})};
+// While worlds are loading (or could not load) the real camera stays up, with a small honest tag.
+const worldsTag=on=>{document.querySelectorAll('.s8worlds').forEach(x=>x.remove());const stage=document.querySelector('.studio .stage,.s8live');if(on&&stage)stage.append(E('b',{className:'s8worlds'},'Worlds coming'))};
+const needSeg=async()=>{if(!seg)worldsTag(true);await load();seg=seg||await vision.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:MODELS+'image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'},runningMode:'VIDEO',outputConfidenceMasks:true,outputCategoryMask:false});worldsTag(false)};
 const needFace=async()=>{await load();mesh=mesh||await vision.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODELS+'face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',numFaces:1})};
 
 function world(g,src){
@@ -19,7 +21,7 @@ function world(g,src){
   const fill=(stops,x=0)=>{const l=g.createLinearGradient(0,0,x,1280);stops.forEach((c,i)=>l.addColorStop(i/(stops.length-1),c));g.fillStyle=l;g.fillRect(0,0,720,1280)};
   const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
   if(bg==='gold'){fill(['#8a5a00','#ffd76a','#b8860b','#ffe9a3'],720);for(let i=0;i<50;i++)dot((i*131)%720,(i*89)%1280,3,'#fff6');return}
-  if(bg==='studio'){g.fillStyle='#141416';g.fillRect(0,0,720,1280);g.fillStyle='#1f1f23';for(let y=0;y<11;y++)for(let x=0;x<6;x++)if((x+y)%2)g.fillRect(x*120,y*120,117,117);g.strokeStyle='#7c3aed';g.lineWidth=6;g.strokeRect(14,14,692,1252);g.fillStyle='#a78bfa';g.font='bold 50px system-ui';g.textAlign='center';g.fillText('MG-CORE',360,128);return}
+  if(bg==='studio'){g.fillStyle='#141416';g.fillRect(0,0,720,1280);g.fillStyle='#1f1f23';for(let y=0;y<11;y++)for(let x=0;x<6;x++)if((x+y)%2)g.fillRect(x*120,y*120,117,117);g.strokeStyle='#7c3aed';g.lineWidth=6;g.strokeRect(14,14,692,1252);g.fillStyle='#a78bfa';g.font='bold 50px system-ui';g.textAlign='center';g.fillText('MG',360,128);return}
   if(bg==='galaxy'){fill(['#312e81','#0f0a2e','#000']);for(let i=0;i<160;i++)dot((i*149)%720,(i*83)%1280,i%7?1.6:3,i%5?'#fff':'#f0abfc');dot(560,230,65,'#e9d5ff');return}
   if(bg==='sunset'){fill(['#7c2d12','#f97316','#fbbf24','#0ea5e9']);dot(360,920,120,'#fff7cc');return}
   const gr=g.createLinearGradient(0,0,0,1280);

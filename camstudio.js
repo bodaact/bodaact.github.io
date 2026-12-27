@@ -76,7 +76,7 @@ button.cs-ic{width:44px;height:44px;border-radius:50%;background:#0006;font-size
 button.cs-tool{display:flex;align-items:center;gap:10px;padding:3px;text-align:left;flex:none}
 .cs-tool span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0006;border:1.5px solid #a78bfa;font-size:16px}.cs-tool small{font-size:13px;font-weight:700}
 .cs-row{position:absolute;bottom:14px;left:0;right:0;height:84px}
-button.cs-shutter{position:absolute;left:calc(50% - 40px);width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:linear-gradient(135deg,#2563eb,#7c3aed,#c026d3);box-shadow:0 0 18px #7c3aed;padding:0}
+button.cs-shutter{position:absolute;left:calc(50% - 40px);width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:linear-gradient(135deg,#2563eb,#9333ea,#ec4899);box-shadow:0 0 18px #7c3aed;padding:0}
 button.cs-shutter.photo{background:#fff}
 button.cs-shutter.rec{background:#e11d48;border-radius:26px;box-shadow:0 0 22px #e11d48}button.cs-shutter.paused{background:#fbbf24}
 .studio button.cs-video{position:absolute;bottom:22px;left:calc(50% + 56px);background:#e11d48;border-radius:20px;text-shadow:none}

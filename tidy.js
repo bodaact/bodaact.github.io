@@ -15,5 +15,5 @@ profile=async function(id,isHome){
   const box=E('details',{className:'toolbox'},E('summary',{},'✦ Tools'),...pick);
   anchor.after(box);
 };
-document.head.append(E('style',{textContent:'details.toolbox{margin:8px 0}details.toolbox>summary{list-style:none;cursor:pointer;text-align:center;padding:10px;border-radius:12px;font-weight:700;color:#fff;background:linear-gradient(90deg,#2563eb,#7c3aed)}details.toolbox>summary::-webkit-details-marker{display:none}'}));
+document.head.append(E('style',{textContent:'details.toolbox{margin:8px 0}details.toolbox>summary{list-style:none;cursor:pointer;text-align:center;padding:10px;border-radius:12px;font-weight:700;color:#fff;background:linear-gradient(90deg,#7c3aed,#ec4899)}details.toolbox>summary::-webkit-details-marker{display:none}'}));
 })();

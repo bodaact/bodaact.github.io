@@ -89,5 +89,5 @@ camera=async function(){
   // Turn captions off when the camera is left.
   const watch=setInterval(()=>{if(!cam.isConnected){stopCaptions();nodes.forEach(n=>n.disconnect());clearInterval(watch)}},500);
 };
-document.head.append(E('style',{textContent:'.studio .cs-sheet button.w8{flex:none;background:#ededf2;padding:8px 11px;font-size:13px}.studio .cs-sheet button.w8.p8{background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff}'}));
+document.head.append(E('style',{textContent:'.studio .cs-sheet button.w8{flex:none;background:#ededf2;padding:8px 11px;font-size:13px}.studio .cs-sheet button.w8.p8{background:linear-gradient(90deg,#7c3aed,#ec4899);color:#fff}'}));
 })();

@@ -2,7 +2,7 @@
 (()=>{
 const TAG=/#[\p{L}\p{N}_]{2,40}/gu;
 function picture(text){
-  const cv=E('canvas',{width:1080,height:1080}),g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,1080,1080);gr.addColorStop(0,'#2563eb');gr.addColorStop(1,'#7c3aed');g.fillStyle=gr;g.fillRect(0,0,1080,1080);
+  const cv=E('canvas',{width:1080,height:1080}),g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,1080,1080);gr.addColorStop(0,'#8b5cf6');gr.addColorStop(1,'#7c3aed');g.fillStyle=gr;g.fillRect(0,0,1080,1080);
   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
   let size=92,rows;
   do{size-=4;g.font='700 '+size+'px system-ui,sans-serif';rows=[''];

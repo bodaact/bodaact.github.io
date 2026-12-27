@@ -21,7 +21,7 @@ function cover(){
 async function card(){
   const p=ok(await db.from('profiles').select('username,name,bio').eq('id',me.id).single()).data;
   const cv=E('canvas',{width:W,height:1350,className:'art'}),g=cv.getContext('2d'),color=pick(),what=field('What you do (singer, editor, dancer…)');what.maxLength=80;
-  const draw=()=>{background(g,color.value);let y=write(g,p.name||p.username,420,96,800);y=write(g,'@'+p.username,y+10,48,500);if(what.value)y=write(g,what.value,y+60,56,700);if(p.bio)write(g,p.bio,y+60,42,400);write(g,'✦ MG-CORE',1270,44,800)};
+  const draw=()=>{background(g,color.value);let y=write(g,p.name||p.username,420,96,800);y=write(g,'@'+p.username,y+10,48,500);if(what.value)y=write(g,what.value,y+60,56,700);if(p.bio)write(g,p.bio,y+60,42,400);write(g,'✦ MG',1270,44,800)};
   what.oninput=color.onchange=draw;
   show(title('Creator Card',()=>profile(me.id)),E('p',{className:'note'},'A picture of your name and bio to share. Check it before you send it.'),cv,what,color,save(cv,'mg-core-card.png'));draw();
 }
