@@ -36,8 +36,8 @@ async function playChain(root){
   if(!list.length)return say('That chain is not available.');
   const box=E('div',{className:'viewer'});let n=0,timer;
   const close=()=>{clearTimeout(timer);box.remove()};
-  const step=()=>{clearTimeout(timer);if(!box.isConnected)return;const p=list[n],src=url(p.image),next=()=>{if(++n<list.length)step()};
-    const media=VID.test(p.image)?vid(src,{autoplay:true,controls:true,onended:next}):E('img',{src,alt:p.caption||'Part'});
+  const step=async()=>{clearTimeout(timer);if(!box.isConnected)return;const p=list[n],next=()=>{if(++n<list.length)step()};
+    let media=VID.test(p.image)?vid('',{autoplay:true,controls:true,onended:next}):E('img',{alt:p.caption||'Part'});privateMedia(media,p.image);
     if(!VID.test(p.image))timer=setTimeout(next,4000);
     box.replaceChildren(E('div',{className:'row'},E('b',{className:'wide'},'Part '+(n+1)+' of '+list.length+' · @'+p.profiles.username),B('Next',next),B('Close',close)),media,E('div',{},p.caption))};
   document.body.append(box);step();
@@ -93,9 +93,9 @@ async function tracker(){
       x.kind==='goal'&&!x.done?B('Done',async()=>{ok(await db.from('tracker').update({done:true}).eq('id',x.id));await tracker()}):null,B('×',async()=>{ok(await db.from('tracker').delete().eq('id',x.id));await tracker()}))));
 }
 const seenList=()=>{try{return JSON.parse(localStorage.getItem('mg_seen'))||[]}catch{return[]}};
-document.addEventListener('play',e=>{const s=e.target.src;if(!s||s.startsWith('blob:')||!e.target.closest('#app'))return;try{localStorage.setItem('mg_seen',JSON.stringify([s,...seenList().filter(x=>x!==s)].slice(0,30)))}catch{}},true);
+document.addEventListener('play',e=>{const s=e.target.dataset.privatePath;if(!s||!e.target.closest('#app'))return;try{localStorage.setItem('mg_seen',JSON.stringify([s,...seenList().filter(x=>x!==s)].slice(0,30)))}catch{}},true);
 async function watched(){
-  const seen=seenList(),list=(await posts()).filter(p=>seen.includes(url(p.image)));
+  const seen=seenList(),list=(await posts()).filter(p=>seen.includes(p.image));
   show(title('Watch history',hub),E('p',{className:'note'},'Saved on this device only.'),B('Clear history',()=>{try{localStorage.removeItem('mg_seen')}catch{}return watched()}),...(list.length?list.map(p=>card(p,watched)):[E('p',{},'Nothing watched yet.')]));
 }
 async function collections(folder){
