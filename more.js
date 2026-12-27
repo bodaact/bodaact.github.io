@@ -55,7 +55,7 @@ async function reels(){
   const list=await videos();
   if(!list.length)return show(title('Reels',home),E('p',{},'No videos yet.'),B('Post the first video',create,'p'));
   const seen=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?(pref('autoplay',true)&&e.target.play().catch(()=>{})):e.target.pause()),{threshold:.6});
-  const box=E('div',{className:'reels'},...list.map(p=>{const v=vid(url(p.image),{loop:true,muted:pref('muted',true),controls:!pref('autoplay',true)});v.onclick=()=>v.muted=!v.muted;seen.observe(v);
+  const box=E('div',{className:'reels'},...list.map(p=>{const v=privateMedia(vid('',{loop:true,muted:pref('muted',true),controls:!pref('autoplay',true)}),p.image);v.onclick=()=>v.muted=!v.muted;seen.observe(v);
     let liked=p.likes.some(l=>l.user_id===me.id),n=p.likes.length;
     const like=B((liked?'♥ ':'♡ ')+n,async()=>{ok(await(liked?db.from('likes').delete().match({post_id:p.id,user_id:me.id}):db.from('likes').insert({post_id:p.id})));liked=!liked;n+=liked?1:-1;like.textContent=(liked?'♥ ':'♡ ')+n});
     return E('div',{className:'reel'},v,E('div',{className:'over'},E('b',{},'@'+p.profiles.username),E('div',{},p.caption),E('div',{className:'row'},like,B('💬 '+p.comments.length,()=>onePost(p.id)),E('span',{className:'note',style:'color:#fff'},'Tap video for sound'))))}));
@@ -67,15 +67,15 @@ async function watch(){
 }
 
 function viewStory(s,who){
-  const src=url(s.path),box=E('div',{className:'viewer'});
-  box.append(E('div',{className:'row'},E('b',{className:'wide'},'@'+who),B('Close',()=>box.remove())),VID.test(s.path)?vid(src,{autoplay:true,controls:true}):E('img',{src,alt:'Story'}));
+  const box=E('div',{className:'viewer'}),media=VID.test(s.path)?privateMedia(vid('',{autoplay:true,controls:true}),s.path):privateMedia(E('img',{alt:'Story'}),s.path);
+  box.append(E('div',{className:'row'},E('b',{className:'wide'},'@'+who),B('Close',()=>box.remove())),media);
   if(s.user_id===me.id)box.append(B('Delete story',async()=>{ok(await db.from('stories').delete().eq('id',s.id));await db.storage.from('photos').remove([s.path]);box.remove();await home()}));
   document.body.append(box);
 }
 async function storyRow(){
   const since=new Date(Date.now()-864e5).toISOString(),list=ok(await db.from('stories').select().gt('created_at',since).order('created_at',{ascending:false}).limit(30)).data,u=await names(list.map(s=>s.user_id));
   const bubble=(label,inner,fn)=>{const b=B('',fn);b.append(E('span',{className:'ring'},inner),label);return b};
-  return E('div',{className:'stories'},bubble('Add story',E('span',{},'+'),create),...list.map(s=>bubble(u[s.user_id].username,VID.test(s.path)?E('span',{},icon('play')):E('img',{src:url(s.path),alt:''}),()=>viewStory(s,u[s.user_id].username))));
+  return E('div',{className:'stories'},bubble('Add story',E('span',{},'+'),create),...list.map(s=>bubble(u[s.user_id].username,VID.test(s.path)?E('span',{},icon('play')):privateMedia(E('img',{alt:''}),s.path),()=>viewStory(s,u[s.user_id].username))));
 }
 
 async function inbox(){
@@ -116,7 +116,7 @@ search=async function(){
     let r=db.from('posts').select(SEL).order('created_at',{ascending:false}).limit(48);if(v)r=r.ilike('caption',like);
     const found=ok(await r).data;
     people.replaceChildren(...u.map(x=>E('div',{className:'row'},B('@'+x.username,()=>profile(x.id)))));
-    grid.replaceChildren(...found.map(p=>E('img',{src:url(p.image),alt:p.caption||'Post',onclick:run(()=>onePost(p.id))})));
+    grid.replaceChildren(...found.map(p=>privateMedia(E('img',{alt:p.caption||'Post',onclick:run(()=>onePost(p.id))}),p.image)));
     if(v&&!u.length&&!found.length)people.append(E('p',{},'Nothing found.'))};
   q.onkeydown=e=>{if(e.key==='Enter')run(go)()};
   show(title('Explore',home),q,B('Search',go,'p'),people,grid);await go();
