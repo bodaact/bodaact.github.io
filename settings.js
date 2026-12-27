@@ -16,11 +16,11 @@ const choose=(label,value)=>{const s=E('select',{ariaLabel:label},...[['everyone
 const mineRows=async(table,col)=>ok(await db.from(table).select().eq(col,me.id).limit(1000)).data;
 
 async function downloadData(){
-  const out={exported:new Date().toISOString(),email:me.email,note:'Up to 1000 rows per list. Photo and video files are listed by address.'};
+  const out={exported:new Date().toISOString(),email:me.email,note:'Up to 1000 rows per list. Media records contain private storage paths, not public URLs.'};
   out.profile=ok(await db.from('profiles').select().eq('id',me.id).single()).data;
   for(const[t,c]of[['posts','user_id'],['comments','user_id'],['likes','user_id'],['follows','follower'],['saves','user_id'],['stories','user_id'],['blocks','blocker'],['prefs','user_id'],['feedback','user_id'],['chrissy_messages','user_id'],['board','user_id'],['board_joins','user_id'],['flags','user_id'],['tracker','user_id'],['splits','owner'],['split_members','user_id']])out[t]=await mineRows(t,c);
   out.messages_sent=await mineRows('messages','sender');out.messages_received=await mineRows('messages','recipient');
-  out.posts.forEach(p=>p.file=url(p.image));out.stories.forEach(s=>s.file=url(s.path));
+
   const a=E('a',{href:URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})),download:'mg-core-my-data.json'});document.body.append(a);a.click();a.remove();
 }
 async function insights(){
