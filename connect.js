@@ -51,7 +51,7 @@ function sendButton(p){
     if(ready){try{await navigator.share({files:[ready]})}catch(e){if(e.name!=='AbortError')save(ready)}return}
     b.textContent='Getting file…';
     try{
-      const r=await fetch(url(p.image));if(!r.ok)throw 0;const blob=await r.blob(),ext=(blob.type.split('/')[1]||'jpg').split(';')[0].replace('quicktime','mov').replace('jpeg','jpg');
+      const src=await privateMediaUrl(p.image),r=await fetch(src);if(!r.ok)throw 0;const blob=await r.blob(),ext=(blob.type.split('/')[1]||'jpg').split(';')[0].replace('quicktime','mov').replace('jpeg','jpg');
       const file=new File([blob],'mg-core-'+p.id+'.'+ext,{type:blob.type});
       if(navigator.canShare?.({files:[file]})){ready=file;b.textContent='Tap again to choose an app'}else{save(file);b.textContent='📤 Send to apps'}
     }catch{b.textContent='📤 Send to apps';say('Could not get that file. Try again.')}
