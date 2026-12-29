@@ -135,7 +135,7 @@ const tags=()=>{
 const COLORS=[['#14245e','#3b1180','#8a1560'],['#2a35d8','#7b2fff'],['#c2185b','#ff5c6a'],['#00695c','#1565c0'],['#e65100','#8a1f86'],['#111111','#333344']];
 const FEEL=['happy','blessed','excited','loved','proud','creative','tired','focused'],DOING=['celebrating','listening to music','recording','filming','travelling','working out'];
 const LIFE=['New job','New project','New release','Moved','Graduated','Birthday','Milestone'];
-const MONEY=/^https:\/\/([\w-]+\.)?(gofundme\.com|gofund\.me|givebutter\.com|kickstarter\.com|indiegogo\.com)\//i,SONG=/^https:\/\/(open\.spotify\.com|music\.apple\.com|soundcloud\.com|(www\.|music\.|m\.)?youtube\.com|youtu\.be)\//i;
+const MONEY=/^https:\/\/([\w-]+\.)?(gofundme\.com|gofund\.me|givebutter\.com|kickstarter\.com|indiegogo\.com)\//i,SONG=/^https:\/\/(open\.spotify\.com|music\.apple\.com|soundcloud\.com|music\.amazon\.com|audiomack\.com|[\w-]+\.bandcamp\.com|tidal\.com|(www\.|music\.|m\.)?youtube\.com|youtu\.be)\//i;
 let pick={},color=COLORS[0];
 const LOOK={'Tag people':['Tag friends in this post','#ff2e9a','#ff5c6a'],'Live video':['Go live on MG-CORE','#ff2e9a','#ff1744'],'Check in':['Type where you are','#ff6b35','#ff2e9a'],'Background color':['Choose a color for your words','#00b8a9','#2e9dff'],'Feeling / activity':['Share how you feel','#ff9f00','#ff6b00'],'Tag event':['Add an event to your post','#ff2e9a','#7b2fff'],'GIF':['Add a moving picture','#00bfa5','#00897b'],'Get messages':['Let people message you','#2e9dff','#00a6e0'],'Poll':['Ask a question with choices','#ff9f00','#ff7a00'],'Music':['Add a song link','#ff5c6a','#ff2e9a'],'Raise money':['Link your fundraiser','#ff2e9a','#ff5c8a'],'Life update':['Share a big moment','#2e9dff','#00bfa5'],'Get calls':['Let people call you','#2e9dff','#1a5cff']};
 Object.assign(P,{gif:"<rect x='3' y='5' width='18' height='14' rx='3'/><path d='M10 10H7v4h3v-2H9M13 10v4M16 14v-4h3M16 12h2'/>",poll:"<path d='M5 20v-8M12 20V4M19 20v-11'/>",phone:"<path d='M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4c-9 2-17-6-15-15z'/>",tag:"<circle cx='10' cy='8' r='3.500'/><path d='M3 20c1-4 4-6 7-6s6 2 7 6M18 6v6M15 9h6'/>",live:"<rect x='3' y='7' width='12' height='10' rx='2'/><path d='M15 11l6-3v8l-6-3z'/><circle cx='9' cy='12' r='2'/>",pin:"<path d='M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z'/><circle cx='12' cy='10' r='2.500'/>",aa:"<path d='M3 18L8 6l5 12M5 14h6M21 18v-7M21 14a3 3 0 1 0-6 1 3 3 0 0 0 6-1z'/>",smile:"<circle cx='12' cy='12' r='9'/><path d='M8 14c2 3 6 3 8 0M9 9v1M15 9v1'/>",cal:"<rect x='4' y='5' width='16' height='15' rx='2'/><path d='M4 10h16M9 3v4M15 3v4'/>",chat:"<path d='M4 5h16v11H9l-5 4z'/>",money:"<path d='M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-3 4.500 4.500 0 0 1 8 3c0 6-8 11-8 11z'/>",flag:"<path d='M5 21V4h12l-2 4 2 4H5'/>"});
@@ -161,14 +161,14 @@ const addList=text=>{
   soon('gif','GIF','Not ready yet. GIF files need a storage change that you have to approve first.');
   const gm=row('chat','Get messages',null,b=>{pick.dm=!pick.dm;mark(b,pick.dm?'On':'')});
   soon('poll','Poll','Not ready yet. Voting needs a database change that you have to approve first.');
-  typed('song','note','Music','Paste a song link (Spotify, Apple Music, YouTube)','url');
+  typed('song','note','Music','Paste a song link (Spotify, Amazon, Apple, YouTube)','url');
   typed('money','money','Raise money','Paste your GoFundMe or Kickstarter link','url').append(E('small',{},'MG-CORE does not take or hold any money.'));
   choose('life','flag','Life update',[['Life update: ',LIFE]]);
   soon('phone','Get calls','Not ready yet. MG-CORE does not have calling.');
   app.querySelector('.mg-who')?.after(list);
 };
 const extraLines=()=>{
-  if(pick.song&&!SONG.test(pick.song))throw Error('Music needs a Spotify, Apple Music, SoundCloud or YouTube link.');
+  if(pick.song&&!SONG.test(pick.song))throw Error('Use a Spotify, Amazon Music, Apple Music, YouTube, SoundCloud, Audiomack, Bandcamp or Tidal link.');
   if(pick.money&&!MONEY.test(pick.money))throw Error('Raise money needs a GoFundMe, Givebutter, Kickstarter or Indiegogo link.');
   return[pick.feel&&(/^[a-z]/.test(pick.feel)?pick.feel[0].toUpperCase()+pick.feel.slice(1):pick.feel),pick.at&&'At: '+pick.at,pick.event&&'Event: '+pick.event,pick.life,pick.song&&'Music: '+pick.song,pick.money&&'Fundraiser: '+pick.money,pick.dm&&'Message me'].filter(Boolean)};
 // Runs before the older Share handlers, so they see the finished caption.
