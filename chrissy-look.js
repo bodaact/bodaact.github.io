@@ -30,7 +30,7 @@ ${R}>.cl-note .cl-i{width:40px;height:40px;color:#ff8ad0}
 ${R}>.cl-skills{order:-28;display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px}
 ${R} .cl-skills button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px!important;margin:0!important;font-size:13px;min-width:0;width:auto}
 ${R}>.cl-plan{order:-27;grid-column:1;display:flex;align-items:center;gap:10px;padding:14px 10px!important;text-align:left;background:linear-gradient(110deg,#4d16e0,#c41bd0,#ff2e9a)!important;font-size:15px}
-${R}>.cl-talk{order:-26;grid-column:2}${R}>.cl-talk button{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin:0!important;background:linear-gradient(110deg,#17c9ee,#5a4bff,#c41bd0)!important}
+${R}>.cl-talk{order:-26;grid-column:2}${R}>.cl-talk button{width:100%;height:auto;display:flex;align-items:center;justify-content:center;gap:8px;margin:0!important;background:linear-gradient(110deg,#17c9ee,#5a4bff,#c41bd0)!important}
 ${R}>.cl-talk p{font-size:12px;margin:4px 0 0}${R}>.cl-talk p:empty{display:none}
 ${R}>.cl-image{order:-25;display:flex;gap:14px;align-items:center;text-align:left;padding:16px!important;font-size:17px}
 ${R}>.cl-hello{order:-24;display:flex;gap:10px;padding:14px;max-width:92%;line-height:1.5;border-radius:20px}
@@ -64,7 +64,7 @@ ${R} .cl-head h1{font-size:28px!important;color:#fff!important;-webkit-text-fill
 .cl-tag{position:absolute;left:12px;bottom:10px;text-align:left;text-shadow:0 1px 6px #000}.cl-tag span{display:inline-block;padding:5px 12px;border-radius:12px;background:rgba(10,0,30,.75);border:1px solid rgba(255,255,255,.25);font-size:13px}.cl-tag p{margin:6px 0 0;font-size:12px;color:#ffc4f0;max-width:110px}
 .cl-plate{position:absolute;right:12px;bottom:12px;padding:6px 12px;border-radius:12px;background:rgba(30,0,60,.75);border:1px solid rgba(255,255,255,.25);font-weight:800;font-size:14px;text-align:center}.cl-plate small{display:block;font-size:10px;color:#d9a8ff;letter-spacing:.1em}
 ${R} .cl-skills button{padding:10px 2px!important}
-${R}>.cl-chat{order:-23}${R}>.cl-talk{order:-22}${R}>input{order:-21;border-radius:999px!important;padding-right:96px!important}
+${R}>.cl-chat{order:-23}${R}>.cl-talk{order:-22}${R}>input{order:-21;border-radius:999px!important;padding-right:128px!important;text-overflow:ellipsis}
 ${R} .cl-talk button{background:rgba(30,10,61,.75)!important;border:2px solid #9b4dff!important;border-radius:999px!important;box-shadow:0 0 20px rgba(255,46,154,.4)!important;padding:14px!important}
 ${R}>.cl-send{order:-20}${R}:not(.cl-open)>.cl-send{margin:-63px 7px 0 0!important;pointer-events:none}${R} .cl-send button{pointer-events:auto}
 ${R} .cl-send button.cl-go{padding:0 18px!important;height:46px!important;min-height:0!important}
