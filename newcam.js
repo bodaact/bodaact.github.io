@@ -180,12 +180,19 @@ html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .mg-song button{width:40px!
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .mg-song button.mg-heart{background:transparent!important;border:0!important;box-shadow:none!important;font-size:20px!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .mg-song.playing{background:rgba(139,92,255,.18)!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .mg-song.playing b{color:#ff8ad8!important}
-.nc-player{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;background:#05010c;border:1px solid #7b2ff7;border-radius:22px;padding:8px 10px;margin-top:8px}
+.nc-player{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#05010c;border:1px solid #7b2ff7;border-radius:22px;padding:8px 10px;margin-top:8px}
 .nc-player[hidden]{display:none}
-.nc-player img{width:48px;height:48px;border-radius:8px;flex:none;margin:0;min-height:0}
+.nc-player{border:2px solid #ff2fb3!important;border-radius:24px!important;padding:14px 12px!important;box-shadow:0 0 22px rgba(255,47,179,.35);background:#1b0838!important;margin:10px 0!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .nc-player>img{width:84px!important;height:84px!important;border-radius:14px!important;object-fit:cover}
 .nc-player>div{flex:1;min-width:0;text-align:left}.nc-player b,.nc-player small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.nc-player small{font-size:12px;color:#b9abe0}.nc-player a{font-size:12px;color:#ff9ad5}
-html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .nc-player .nc-pill{flex:none!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important;font-size:18px!important;border-radius:50%!important}
+.nc-player b{font-size:19px}.nc-player small{font-size:13px;color:#b9abe0}.nc-player a:not(.mg-badge){font-size:12px;color:#ff9ad5}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .nc-player .nc-pill{flex:none!important;width:40px!important;min-width:0!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0!important;border-radius:50%!important;font-size:20px!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .nc-player .nc-heart{border-color:transparent!important;background:none!important;font-size:24px!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .nc-player .nc-big{width:52px!important;height:52px!important;min-height:52px!important;border:2px solid #d946ef!important;box-shadow:0 0 14px rgba(217,70,239,.55)!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .nc-three .nc-act{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important;gap:3px;min-width:0;min-height:112px!important;height:auto!important;padding:12px 10px!important;border-radius:18px!important;text-align:left;white-space:normal}
+.nc-act i{font-style:normal;font-size:24px;margin-bottom:6px}.nc-act b{font-size:15px;line-height:1.15}.nc-act small{font-size:11px;color:#c4b5fd;font-weight:400}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sheet .mg-song img{width:64px!important;height:64px!important;border-radius:12px!important}
+.nc-card:has(.nc-wave){border:2px solid #ff2fb3!important;border-radius:24px!important;box-shadow:0 0 22px rgba(255,47,179,.3)}
 .nc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
 .nc-sheet input[type=text]{width:100%;box-sizing:border-box;margin:10px 0;padding:13px;font-size:16px;border-radius:14px;border:1px solid #7b2ff7;background:#0b0418;color:#fff}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-grid .nc-pill{padding:4px!important;font-size:12px!important}
@@ -314,7 +321,7 @@ async function open(){
   const closeSheet=()=>{stopSong();window.mgStopSound?.();window.mgStopOriginal?.();sheet?.remove();sheet=null};
   function soundSheet(){
     if(rec?.state==='recording')return;closeSheet();quiet();
-    const own=E('input',{type:'checkbox'}),input=E('input',{type:'file',accept:'audio/*',hidden:true,ariaLabel:'My song file'}),mine=E('div',{className:'nc-card'}),list=E('div',{}),search=E('input',{type:'search',placeholder:'Search songs',ariaLabel:'Search the catalog',maxLength:80});
+    const own=E('input',{type:'checkbox'}),input=E('input',{type:'file',accept:'audio/*',hidden:true,ariaLabel:'My song file'}),mine=E('div',{className:'nc-card'}),list=E('div',{}),search=E('input',{type:'search',placeholder:'🔍 Search songs or artists',ariaLabel:'Search the catalog',maxLength:80});
     own.onchange=()=>{if(own.checked)input.click()};
     const tick=E('label',{className:'nc-own',hidden:true},own,'I own this music or have permission to use it');
     const trim=()=>{
@@ -335,17 +342,19 @@ async function open(){
     const HIP=['Drake','50 Cent','Kendrick Lamar'],RNB=['Brent Faiyaz','SZA','Usher'];
     const PICKS=[["I'm Back Pooh Shiesty",'Pooh Shiesty','Back'],['Best Of Me Lil Baby','Lil Baby','Best of Me'],['Dead Fresh Lil Baby','Lil Baby','Dead Fresh'],['My Only Vice Justice The Weeknd','','My Only Vice'],
       ["Hold On We're Going Home Drake",'Drake','Hold On'],['Down On Me Jeremih','Jeremih','Down On Me'],['luther Kendrick Lamar SZA','Kendrick','luther'],['In Da Club 50 Cent','50 Cent','In da Club'],['Brent Faiyaz','Brent Faiyaz'],['SZA','SZA'],['Usher','Usher']];
-    // Tapping a song plays its clip once in a small player, next to the link to Apple Music.
-    const player=E('div',{className:'nc-player',hidden:true});
+    // The picked song sits in a large card with Apple's badge. Its clip plays once and never goes with a post.
+    const player=E('div',{className:'nc-player',hidden:true});let picked=null;
     const icon=on=>{const b=list.querySelector('.playing .mg-pv');if(b)b.textContent=on?'❚❚':'▶';const p=player.querySelector('[aria-label="Pause"]');if(p)p.textContent=on?'❚❚':'▶'};
-    const hidePlayer=()=>{icon(false);stopPick();player.hidden=true;list.querySelectorAll('.playing').forEach(x=>x.classList.remove('playing'))};
-    const toggle=()=>{if(!pickAudio)return;const off=pickAudio.paused;off?pickAudio.play():pickAudio.pause();icon(off)};
-    const tryOut=(s,row)=>{if(row.classList.contains('playing')&&pickAudio)return toggle();hidePlayer();window.mgStopSound?.();window.mgStopOriginal?.();stopSong();row.classList.add('playing');
-      pickAudio=new Audio(s.preview);pickAudio.onended=()=>icon(false);pickAudio.play().catch(()=>icon(false));
-      const pause=btn('nc-pill','Pause',toggle,'❚❚');
-      player.replaceChildren(E('img',{src:s.cover||mgNoArt,alt:''}),E('div',{},E('b',{},s.title),E('small',{},s.artist+' · Preview only'),...(text=>[text,mgBadge(s.link,()=>text.remove())])(E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music'))),
-        pause);
-      player.hidden=false;icon(true)};
+    const hidePlayer=()=>{icon(false);stopPick();picked=null;player.hidden=true;list.querySelectorAll('.playing').forEach(x=>x.classList.remove('playing'))};
+    const card=(s,row)=>{picked={s,row};
+      const own=()=>row.querySelector('.mg-heart'),heart=btn('nc-pill nc-heart','Save '+s.title,()=>{own()?.click();heart.textContent=own()?.textContent||heart.textContent},own()?.textContent||'♡'),
+        play=btn('nc-pill nc-big','Pause',()=>{if(!pickAudio)return tryOut(s,row);const off=pickAudio.paused;off?pickAudio.play():pickAudio.pause();icon(off)},'▶');
+      const text=E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music'),time=s.ms?Math.floor(s.ms/60000)+':'+String(Math.floor(s.ms/1000)%60).padStart(2,'0'):'';
+      player.replaceChildren(E('img',{src:(s.cover||'').replace(/\/\d+x\d+(?=bb)/,'/600x600')||mgNoArt,alt:''}),E('div',{},E('b',{},s.title),E('small',{},s.artist),E('small',{},(time?time+' · ':'')+'Preview only'),text,mgBadge(s.link,()=>text.remove())),heart,play);
+      player.hidden=false};
+    const tryOut=(s,row)=>{if(row.classList.contains('playing')&&pickAudio){const off=pickAudio.paused;off?pickAudio.play():pickAudio.pause();return icon(off)}
+      hidePlayer();window.mgStopSound?.();window.mgStopOriginal?.();stopSong();row.classList.add('playing');
+      pickAudio=new Audio(s.preview);pickAudio.onended=()=>icon(false);card(s,row);icon(true);pickAudio.play().catch(()=>icon(false))};
     list.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('.mg-tap')&&!/^Save /.test(b.getAttribute('aria-label')||''))hidePlayer()},true);
     const apple=async q=>{
       if(q)return window.mgSongRows(q,tryOut);
@@ -364,16 +373,19 @@ async function open(){
       const[ours,theirs]=await Promise.allSettled([songsReady().then(()=>window.mgUsableRows({q,chip,use:async f=>{if(await load(f)){trim();mine.scrollIntoView()}}})),apple(q)]);
       if(my!==turn)return;
       const a=ours.value||[],b=theirs.value||[];
-      list.replaceChildren(...a,...(b.length?[E('p',{},'30s previews · listen only · tap a song for Apple Music'),...b,E('p',{},'Previews provided courtesy of iTunes.')]:[]),
-        ...(theirs.status==='rejected'?[E('p',{},'Song search did not load.'),btn('nc-pill nc-wide','Retry',()=>find(),'Retry')]:!a.length&&!b.length?[E('p',{},chip==='Saved'?'No saved songs yet.':chip==='MG Originals'?'No approved songs here yet.':'No songs found.')]:[]))};
+      list.replaceChildren(...a,...(b.length?[E('p',{},'30s previews · listen only'),...b,E('p',{},'Previews provided courtesy of iTunes.')]:[]),
+        ...(theirs.status==='rejected'?[E('p',{},'Song search did not load.'),btn('nc-pill nc-wide','Retry',()=>find(),'Retry')]:!a.length&&!b.length?[E('p',{},chip==='Saved'?'No saved songs yet.':chip==='MG Originals'?'No approved songs here yet.':'No songs found.')]:[]));
+      // Show the first song in the large card. A song that is playing stays.
+      if(!pickAudio){const first=b.find(r=>r.song);first?card(first.song,first):hidePlayer()}};
     search.oninput=()=>{clearTimeout(wait);wait=setTimeout(find,450)};
     const isAdmin=()=>{try{return!!window.mgIsSongAdmin?.()}catch{return false}};
     const swap=make=>{window.mgStopOriginal?.();stopSong();const view_=make(()=>soundSheet());sheet.replaceChildren(sheet.firstChild,view_)};
-    const extra=[window.mgAddOriginal?btn('nc-pill','Add my MG Original',()=>swap(window.mgAddOriginal),'➕ MG Original'):'',isAdmin()?btn('nc-pill','Songs to review',()=>swap(window.mgReviewSongs),'👀 Review'):''];
+    const big=(label,onTap,mark,name,sub)=>{const b=btn('nc-pill nc-act',label,onTap,'');b.replaceChildren(E('i',{},mark),E('b',{},name),E('small',{},sub));return b};
+    const extra=[window.mgAddOriginal?big('Add my MG Original',()=>swap(window.mgAddOriginal),'➕','Create MG Original','Make your own'):'',isAdmin()?big('Songs to review',()=>swap(window.mgReviewSongs),'👀','Review','Check audio'):''];
     sheet=E('div',{className:'nc-sheet',role:'dialog',ariaLabel:'Add sound'},
       E('div',{className:'nc-head'},E('div',{style:'display:flex;align-items:center'},E('img',{src:'mg-mark.png',alt:'MG'}),E('div',{},E('h2',{},'Add ',E('span',{},'sound')))),btn('nc-pill','Close',closeSheet,'✕')),
-      search,chips,mine,
-      E('div',{className:'nc-three'},btn('nc-pill','Use a song from my phone',()=>{if(own.checked)return input.click();tick.hidden=false;say('Tick the box to choose your song.')},'📱 My phone'),...extra),tick,input,list,player);
+      search,chips,
+      E('div',{className:'nc-three'},big('Use a song from my phone',()=>{if(own.checked)return input.click();tick.hidden=false;say('Tick the box to choose your song.')},'📱','My phone','On device'),...extra),tick,input,mine,player,list);
     root.append(sheet);trim();find();
   }
 

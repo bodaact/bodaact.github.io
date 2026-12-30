@@ -41,7 +41,7 @@ const pickRow=(s,use)=>{
   const heart=B(saved()?'♥':'♡',()=>{keep(saved()?read().filter(x=>x.id!==s.id):[...read(),s]);heart.textContent=saved()?'♥':'♡'},'mg-heart');heart.setAttribute('aria-label','Save '+s.title);
   const row=E('div',{className:'mg-song mg-tap',tabIndex:0,role:'button',ariaLabel:'Play '+s.title},E('img',{src:big(s.cover||'')||mgNoArt,alt:'',loading:'lazy',onerror:e=>{e.target.onerror=null;e.target.src=mgNoArt}}),
     E('div',{},E('b',{},s.title),E('small',{},(s.ex?'[E] ':'')+s.artist+(s.ms?' · '+clock(s.ms):'')+' · Preview'),badge(s.link)),heart);
-  row.dataset.song=s.id;
+  row.dataset.song=s.id;row.song=s;
   const go=()=>{stop();use(s,row)};
   const play=B('▶',go,'mg-pv');play.setAttribute('aria-label','Preview '+s.title);
   row.append(play);
