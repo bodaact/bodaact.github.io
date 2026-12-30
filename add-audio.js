@@ -13,16 +13,24 @@ const safe=u=>/^https:\/\/[\w.-]+\.(apple\.com|mzstatic\.com)\//.test(u||'')?u:'
 const toCamera=async file=>{
   stop();window.mgCamSong=file||null;await camera();
 };
+// The phone asks Apple first. If that fails, MG's own song-search server asks instead.
+// Apple limits how often a phone may search, so each answer is kept while the page is open.
+const answers=new Map();
+const apple=async(term,limit)=>{const key=limit+':'+term.toLowerCase();if(answers.has(key))return answers.get(key);let d;
+  try{const r=await fetch('https://itunes.apple.com/search?entity=song&explicit=Yes&limit='+limit+'&term='+encodeURIComponent(term));if(!r.ok)throw new Error(r.status);d=await r.json()}
+  catch{const r=await db.functions.invoke('music-search',{body:{term,limit}});if(r.error||!r.data?.results)throw new Error('no songs');d=r.data}
+  answers.set(key,d);return d};
 const big=u=>u.replace(/\/\d+x\d+(?=bb)/,'/600x600');
 const ALIAS={beamo:'King Beamo',capo:'Jim Jones',brent:'Brent Faiyaz',french:'French Montana',biggie:'The Notorious B.I.G.',pac:'Tupac'};
 const clock=ms=>{const t=Math.round(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-const songRow=s=>{
+const songRow=(s,use)=>{
   const saved=()=>read().some(x=>x.id===s.id);
   const heart=B(saved()?'♥':'♡',()=>{keep(saved()?read().filter(x=>x.id!==s.id):[...read(),s]);heart.textContent=saved()?'♥':'♡';heart.classList.toggle('mg-saved',saved())});heart.classList.toggle('mg-saved',saved());heart.setAttribute('aria-label','Save '+s.title);
   const play=B('▶',()=>{const mine=audio?.src===s.preview&&!audio.paused;stop();app.querySelectorAll('.mg-pv').forEach(x=>x.textContent='▶');if(mine)return;
     audio=new Audio(s.preview);audio.onended=()=>play.textContent='▶';play.textContent='❚❚';return audio.play()},'mg-pv');play.setAttribute('aria-label','Preview '+s.title);
   return E('div',{className:'mg-song'},E('img',{src:big(s.cover||'')||mgNoArt,alt:'',onerror:e=>{e.target.onerror=null;e.target.src=mgNoArt}}),E('div',{},E('b',{},s.title),E('span',{className:'mg-by'},E('small',{},s.artist),s.ms?E('small',{},clock(s.ms)):null,s.ex?E('span',{className:'mg-ex',title:'Explicit',ariaLabel:'Explicit'},'E'):null,E('span',{className:'preview-only'},'Preview only')),
-    E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music')),heart,play);
+    E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music')),heart,play,
+    ...(typeof use==='function'?[Object.assign(B('Use',()=>{stop();use(s)},'mg-use'),{ariaLabel:'Use '+s.title})]:[]));
 };
 // Artist page. Nothing here is invented: songs and covers come from Apple, and a claim is an email the Founder reads.
 // Claim page, drawn to the Founder's picture. It emails the claim; MG stores no claim and takes no ID.
@@ -68,7 +76,7 @@ const artistPage=async name=>{
   show(title('Artist Page',()=>addAudio()),page);
   const watch=setInterval(()=>{if(page.isConnected)return;clearInterval(watch);stop()},400);
   try{
-    const d=await (await fetch('https://itunes.apple.com/search?media=music&entity=song&explicit=Yes&limit=50&term='+encodeURIComponent(name))).json(),want=name.toLowerCase();
+    const d=await apple(name,50),want=name.toLowerCase();
     const songs=(d.results||[]).filter(x=>(x.artistName||'').toLowerCase().includes(want)).map(x=>({id:x.trackId,title:x.trackName,artist:x.artistName,cover:safe(x.artworkUrl100),preview:safe(x.previewUrl),link:safe(x.trackViewUrl),ex:x.trackExplicitness==='explicit',ms:x.trackTimeMillis||0})).filter(x=>x.preview&&x.link).slice(0,3);
     if(songs[0]?.cover){const art=big(songs[0].cover);cover.style.backgroundImage='url("'+art+'")';face.src=art}
     list.replaceChildren(...(songs.length?[...songs.map(songRow),E('p',{className:'note'},'Previews provided courtesy of iTunes.')]:[E('p',{className:'note'},'No songs found for this artist yet.')]));
@@ -88,7 +96,7 @@ const addAudio=(tab='Songs')=>{
     try{
       let songs=[],used=q;
       for(const v of variants(q)){
-        const d=await (await fetch('https://itunes.apple.com/search?media=music&entity=song&explicit=Yes&limit=200&term='+encodeURIComponent(v))).json();if(mine!==turn)return;
+        const d=await apple(v,200);if(mine!==turn)return;
         songs=(d.results||[]).map(s=>({id:s.trackId,title:s.trackName,artist:s.artistName,cover:safe(s.artworkUrl100),preview:safe(s.previewUrl),link:safe(s.trackViewUrl),ex:s.trackExplicitness==='explicit',ms:s.trackTimeMillis||0})).filter(s=>s.preview&&s.link);
         if(songs.length){used=v;break}
       }
@@ -98,7 +106,7 @@ const addAudio=(tab='Songs')=>{
       const rows=E('div',{}),more=B('Load more songs',()=>page(),'p mg-more');let n=0;
       const page=()=>{rows.append(...all.slice(n,n+50).map(row));n+=50;more.hidden=n>=all.length};page();
       list.replaceChildren(B('Artist page: '+all[0].artist,()=>artistPage(all[0].artist),'mg-more mg-toartist'),...(used.toLowerCase()===q.toLowerCase()?[]:[E('p',{className:'note'},'Showing results for '+used+'.')]),rows,more,E('p',{className:'note'},'Previews provided courtesy of iTunes.'));
-    }catch{if(mine===turn)list.replaceChildren(E('p',{className:'note'},'Song search did not load. Wait a minute and try again.'))}
+    }catch{if(mine===turn)list.replaceChildren(E('p',{className:'note'},'Song search did not load.'),B('Retry',()=>search.oninput(),'p'))}
   };
   const top=async list=>{
     const mine=++turn;list.replaceChildren(E('p',{className:'note'},'Loading songs…'));
@@ -151,10 +159,17 @@ const baseShow=()=>{
 new MutationObserver(()=>setTimeout(baseShow,140)).observe(app,{childList:true,subtree:true});
 window.mgAddAudio=addAudio;
 // Apple's current top songs, as rows for the camera's sound sheet.
-window.mgSavedRows=()=>read().slice().reverse().map(songRow);
-window.mgTopRows=async genre=>{const d=await (await fetch('https://itunes.apple.com/us/rss/topsongs/limit=25/'+(genre?'genre='+genre+'/':'')+'json')).json();
-  return (d.feed?.entry||[]).map(x=>({id:+x.id.attributes['im:id'],title:x['im:name'].label,artist:x['im:artist'].label,cover:safe(x['im:image']?.at(-1)?.label),preview:safe(x.link?.find(l=>l.attributes.type?.startsWith('audio'))?.attributes.href),link:safe(x.link?.find(l=>l.attributes.rel==='alternate')?.attributes.href)})).filter(s=>s.preview&&s.link).map(songRow)};
-window.mgSongRows=async q=>{const r=await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=6&term='+encodeURIComponent(q));return ((await r.json()).results||[]).map(s=>({id:s.trackId,title:s.trackName,artist:s.artistName,cover:safe(s.artworkUrl100),preview:safe(s.previewUrl),link:safe(s.trackViewUrl)})).filter(s=>s.preview&&s.link).map(songRow)};
+window.mgSavedRows=use=>read().slice().reverse().map(s=>songRow(s,use));
+const found=async(q,limit)=>{const d=await apple(q,limit);
+  return (d.results||[]).map(s=>({id:s.trackId,title:s.trackName,artist:s.artistName,cover:safe(s.artworkUrl100),preview:safe(s.previewUrl),link:safe(s.trackViewUrl),ex:s.trackExplicitness==='explicit',ms:s.trackTimeMillis})).filter(s=>s.preview&&s.link)};
+window.mgTopRows=async(genre,use)=>{const d=await (await fetch('https://itunes.apple.com/us/rss/topsongs/limit=25/'+(genre?'genre='+genre+'/':'')+'json')).json();
+  return (d.feed?.entry||[]).map(x=>({id:+x.id.attributes['im:id'],title:x['im:name'].label,artist:x['im:artist'].label,cover:safe(x['im:image']?.at(-1)?.label),preview:safe(x.link?.find(l=>l.attributes.type?.startsWith('audio'))?.attributes.href),link:safe(x.link?.find(l=>l.attributes.rel==='alternate')?.attributes.href)})).filter(s=>s.preview&&s.link).map(s=>songRow(s,use))};
+window.mgSongRows=async(q,use)=>(await found(q,25)).map(s=>songRow(s,use));
+// Songs from several artists, taken in turn. Fails only when every search fails.
+window.mgMixRows=async(names,use)=>{const got=await Promise.allSettled(names.map(n=>found(n,8))),lists=got.filter(g=>g.status==='fulfilled').map(g=>g.value);
+  if(!lists.length)throw new Error('no songs');
+  const seen=new Set(),out=[];for(let i=0;i<8;i++)for(const l of lists)if(l[i]&&!seen.has(l[i].id)){seen.add(l[i].id);out.push(l[i])}
+  return out.slice(0,25).map(s=>songRow(s,use))};
 window.mgStopSound=()=>stop();
 document.head.append(E('style',{},`
 .nc .mg-song{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,47,179,.25)}

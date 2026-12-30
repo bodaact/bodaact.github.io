@@ -286,7 +286,7 @@ const storyMenu=()=>panel('Story',main,
 const reelMenu=()=>panel('Reel',main,
   pickRow('vid','pink','Record video','Use your camera now',()=>studio('REEL')),
   fileRow('pic','violet','Upload from camera roll','Choose a video',films),
-  pickRow('note','pink','Add music','Browse the music catalog',()=>{window.mgCamSheet=true;return camera()}),
+  pickRow('note','pink','Add music','Browse the music catalog',()=>window.openMusicPicker()),
   pickRow('spark','teal','Add effects','Filters and effects',()=>studio('REEL','Effects')),
   soon('grid','reel','Use template','MG-CORE does not have templates yet.'));
 const goLive=async()=>{await profile(me.id);await wait(400);const b=[...app.querySelectorAll('.hi button')].find(x=>x.textContent.includes('Live'));b?b.click():say('Live is on your profile.')};

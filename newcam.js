@@ -2,6 +2,10 @@
 // Effects are blend layers drawn on the canvas (iPhone has no ctx.filter), so what you see is what is saved.
 (()=>{
 const W=720,H=1280,MAX=60;
+// Draws one word or sticker.
+const paint=(g,t,k,max)=>{g.save();g.font='900 '+t.size*k+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle=t.color;if(t.glow){g.shadowColor=t.color;g.shadowBlur=24*k}g.fillText(t.text,t.x,t.y,max-20);g.restore()};
+// A phone can keep an old copy of the page that does not list the song file. Load it when it is missing.
+const songsReady=()=>window.mgUsableRows?Promise.resolve():new Promise(done=>{const s=document.createElement('script');s.src='songs.js?v=4';s.onload=s.onerror=done;document.head.append(s)});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const VT=()=>['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported(t));
 const svg=d=>{const t=document.createElement('template');t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';return t.content.firstChild};
@@ -157,7 +161,12 @@ html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-tool b{font-size:19px!important;c
 .nc-strip{display:flex;gap:10px;overflow-x:auto;flex:none}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-strip .nc-b{flex:none!important;width:68px!important;font-size:11px!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-strip canvas{width:64px!important;height:96px!important;border-radius:12px!important;margin:0!important;aspect-ratio:auto}
-.nc-done video,.nc-done>img{flex:1;min-height:0;width:100%;object-fit:contain;margin:0;aspect-ratio:auto}
+.nc-hidden{position:absolute!important;left:0;bottom:0;width:2px!important;height:2px!important;opacity:.01;pointer-events:none;flex:none!important;margin:0!important}
+.nc-share{display:flex;flex-direction:column;gap:10px}
+.nc-share[hidden],.nc-pens[hidden],.nc-tools[hidden],.nc-strip[hidden]{display:none}
+.nc-pens{position:absolute;left:0;right:64px;bottom:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-leave{position:absolute!important;left:10px!important;top:calc(10px + env(safe-area-inset-top))!important;background:rgba(10,4,24,.65)!important;border-radius:50%!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-done [hidden]{display:none!important}
 #ncam .nc-sheet{max-height:none;top:calc(8px + env(safe-area-inset-top))}
 #ncam .nc-head h2{font-size:28px;line-height:1.1}#ncam .nc-head h2 span{color:#e93fd0}
 html body #ncam .nc-head img{height:40px!important;width:auto!important}
@@ -182,7 +191,7 @@ async function open(){
   const btn=(cls,label,f,...kids)=>E('button',{type:'button',className:'nc-b '+cls,ariaLabel:label,onclick:f},...kids);
   const root=E('div',{className:'nc',id:'ncam'}),big=E('div',{className:'nc-big'}),time=E('div',{className:'nc-time'});
   const audioCtx=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
-  const shut=()=>{if(dead)return;dead=true;cancelAnimationFrame(raf);clearInterval(timer);clearInterval(counting);clearTimeout(holding);stopSong();
+  const shut=()=>{if(dead)return;dead=true;stopPick();for(const v of root.querySelectorAll('.nc-done video'))v.pause();cancelAnimationFrame(raf);clearInterval(timer);clearInterval(counting);clearTimeout(holding);stopSong();
     if(rec?.state==='recording'){rec.onstop=null;rec.stop()}stream?.getTracks().forEach(t=>t.stop());ac?.close().catch(()=>{});root.remove();watch.disconnect();close=null};
   close=shut;
   // If another screen is opened underneath, the camera turns itself off.
@@ -201,6 +210,7 @@ async function open(){
   let frame=0;
   function draw(){
     if(dead)return;raf=requestAnimationFrame(draw);
+    if(root.querySelector('.nc-done'))return;
     const w=video.videoWidth,h=video.videoHeight;if(!w&&!bg)return;
     const k=Math.max(W/w,H/h),sw=W/k,sh=H/k;
     const b=beat(),z=effect==='Beat Sync'?1+.08*b:1; // Beat Sync punches in on each beat
@@ -228,12 +238,16 @@ async function open(){
     const b=btn(name==='Original'?'on':'',name,()=>{effect=name;[...fx.children].forEach(x=>x.classList.toggle('on',x===b))},c,E('span',{},name));return b}));
 
   // Sound.
-  function stopSong(){try{playing?.stop()}catch{}playing=null}
+  function stopSong(){try{playing?.stop()}catch{}playing=null;stopPick()}
   const playSong=(dest,loud=true)=>{const ctx=audioCtx(),s=ctx.createBufferSource(),gain=ctx.createGain();s.buffer=song.buf;gain.gain.value=song.vol;analyser=ctx.createAnalyser();analyser.fftSize=256;
     s.connect(gain);gain.connect(analyser);if(loud)gain.connect(ctx.destination);if(dest)gain.connect(dest);s.start(0,Math.min(song.start,Math.max(0,song.buf.duration-1)));playing=s;return s};
   const addLabel=E('span',{},'Add sound');
+  // An Apple preview picked to listen to. Apple does not allow it inside a video, so it is never recorded.
+  let pick=null,pickAudio=null;
+  const stopPick=()=>{pickAudio?.pause();pickAudio=null};
+  const playPick=()=>{stopPick();if(!pick)return;pickAudio=new Audio(pick.preview);pickAudio.loop=true;pickAudio.play().catch(()=>{})};
   async function load(file){
-    try{const data=await file.arrayBuffer();song.buf=await audioCtx().decodeAudioData(data);song.file=file;song.name=file.name.replace(/\.[^.]+$/,'');song.start=0;addLabel.textContent=song.name;return true}
+    try{const data=await file.arrayBuffer();song.buf=await audioCtx().decodeAudioData(data);song.file=file;song.name=file.name.replace(/\.[^.]+$/,'');song.start=0;pick=null;stopPick();addLabel.textContent=song.name;return true}
     catch{say('That file could not be read. Try an MP3, M4A or WAV.');return false}
   }
   let sheet=null;
@@ -244,38 +258,45 @@ async function open(){
     own.onchange=()=>{if(own.checked)input.click()};
     const tick=E('label',{className:'nc-own',hidden:true},own,'I own this music or have permission to use it');
     const trim=()=>{
-      if(!song.buf)return mine.replaceChildren();
+      if(!song.buf)return mine.replaceChildren(...(pick?[E('b',{},'♪ '+pick.title),E('p',{},pick.artist+' · Preview only. It is not added to your video.'),
+        E('div',{},btn('nc-pill','Play preview',playPick,'▶ Play'),btn('nc-pill nc-wide','Remove sound',()=>{pick=null;stopPick();addLabel.textContent='Add sound';trim()},'Remove sound'))]:[]));
       const c=E('canvas',{width:600,height:100,className:'nc-wave'}),data=song.buf.getChannelData(0),step=Math.floor(data.length/100)||1,peaks=Array.from({length:100},(_,i)=>{let m=0;for(let j=i*step;j<(i+1)*step&&j<data.length;j+=50)m=Math.max(m,Math.abs(data[j]));return m}),top=Math.max(...peaks)||1;
       const at=E('p',{}),paint=()=>{const x=c.getContext('2d');x.clearRect(0,0,600,100);peaks.forEach((p,i)=>{x.fillStyle=i/100>=song.start/song.buf.duration?'#ff2fb3':'#4b2c85';const h=Math.max(4,p/top*96);x.fillRect(i*6,(100-h)/2,4,h)});at.textContent='Starts at '+Math.floor(song.start/60)+':'+String(Math.floor(song.start%60)).padStart(2,'0')};
       const range=(label,max,value,step_,f)=>{const r=E('input',{type:'range',min:0,max,step:step_,ariaLabel:label});r.value=value;r.oninput=()=>f(+r.value);return[E('p',{},label),r]};
       const from=range('Start point',Math.max(0,Math.floor(song.buf.duration-1)),song.start,1,v=>{song.start=v;paint()});from[1].onchange=()=>{stopSong();playSong()};
       mine.replaceChildren(E('b',{},'♪ '+song.name),E('p',{},'Pick your part'),c,at,...from,...range('Song volume',1,song.vol,.05,v=>{song.vol=v;stopSong();playSong()}),...range('Your voice volume',2,song.voice,.05,v=>{song.voice=v}),
-        btn('nc-pill nc-go nc-wide','Use this sound',closeSheet,'♪ Use this sound'),
+        btn('nc-pill nc-go nc-wide','Use this sound',()=>{closeSheet();stopSong();playSong()},'♪ Use this sound'),
         E('div',{},btn('nc-pill','Play from start point',()=>{stopSong();window.mgStopSound?.();playSong()},'▶ Play'),btn('nc-pill nc-wide','Remove sound',()=>{stopSong();song.buf=song.file=null;addLabel.textContent='Add sound';trim()},'Remove sound')));
       paint();
     };
     input.onchange=async()=>{const f=input.files[0];if(f&&await load(f)){window.mgStopSound?.();trim()}input.value=''};
     // Only songs that may go into a video are listed here: approved MG Originals and licensed songs.
-    let turn=0,wait,listen=false,chip='For you';
+    let turn=0,wait,chip='For you';
     const CHIPS=['For you','Trending','MG Originals','Hip-Hop','R&B','Saved'],chips=E('div',{className:'nc-chips'},...CHIPS.map(n=>{const b=btn('nc-pill'+(n===chip?' on':''),n,()=>{chip=n;search.value='';[...chips.children].forEach(x=>x.classList.toggle('on',x===b));find()},n);return b}));
+    const HIP=['Drake','50 Cent','Kendrick Lamar'],RNB=['Brent Faiyaz','SZA','Usher'];
+    const useApple=s=>{song.buf=song.file=null;pick=s;addLabel.textContent=s.title;closeSheet();playPick();say('Preview only. It plays while you set up and is not added to your video.')};
+    const apple=async q=>{
+      if(q)return window.mgSongRows(q,useApple);
+      if(chip==='Saved')return window.mgSavedRows(useApple);
+      if(chip==='MG Originals')return[];
+      if(chip==='Trending'){try{const[a,b]=await Promise.all([window.mgTopRows(18,useApple),window.mgTopRows(15,useApple)]),rows=a.flatMap((r,i)=>b[i]?[r,b[i]]:[r]);if(rows.length)return rows}catch{}}
+      return window.mgMixRows(chip==='Hip-Hop'?HIP:chip==='R&B'?RNB:[...HIP,...RNB],useApple)};
+    // MG songs that may go into a video come first, then Apple previews.
     const find=async()=>{const q=search.value.trim(),my=++turn;
-      if(!listen){window.mgStopOriginal();
-        try{const rows=await window.mgUsableRows({q,chip,use:async f=>{if(await load(f)){trim();mine.scrollIntoView()}}});if(my!==turn)return;
-          list.replaceChildren(...(rows.length?rows:[E('p',{},q?'No usable songs match '+q+' yet.':chip==='Saved'?'No saved songs yet.':'No approved songs here yet.')]))}
-        catch{if(my===turn)list.replaceChildren(E('p',{},'Songs did not load. Check your connection and try again.'))}
-        return}
       list.replaceChildren(E('p',{},'Loading songs…'));
-      try{const rows=q?await window.mgSongRows(q):chip==='Saved'?window.mgSavedRows():await window.mgTopRows({'Hip-Hop':18,'R&B':15}[chip]);if(my!==turn)return;
-        list.replaceChildren(...(rows.length?[...rows,E('p',{},'Previews provided courtesy of iTunes.')]:[E('p',{},'No songs found.')]))}
-      catch{if(my===turn)list.replaceChildren(E('p',{},'Songs did not load. Wait a minute and try again.'))}};
+      const[ours,theirs]=await Promise.allSettled([songsReady().then(()=>window.mgUsableRows({q,chip,use:async f=>{if(await load(f)){trim();mine.scrollIntoView()}}})),apple(q)]);
+      if(my!==turn)return;
+      const a=ours.value||[],b=theirs.value||[];
+      list.replaceChildren(...a,...(b.length?[E('p',{},'Preview only: 30 seconds from iTunes. These do not go into your video.'),...b,E('p',{},'Previews provided courtesy of iTunes.')]:[]),
+        ...(theirs.status==='rejected'?[E('p',{},'Song search did not load.'),btn('nc-pill nc-wide','Retry',()=>find(),'Retry')]:!a.length&&!b.length?[E('p',{},chip==='Saved'?'No saved songs yet.':chip==='MG Originals'?'No approved songs here yet.':'No songs found.')]:[]))};
     search.oninput=()=>{clearTimeout(wait);wait=setTimeout(find,450)};
-    const listenBtn=btn('nc-pill nc-wide','Listen only',()=>{listen=!listen;window.mgStopSound?.();window.mgStopOriginal();listenBtn.textContent=listen?'Back to songs for videos':'Listen only: Apple previews';find()},'Listen only: Apple previews');
-    const swap=make=>{window.mgStopOriginal();stopSong();const view_=make(()=>soundSheet());sheet.replaceChildren(sheet.firstChild,view_)};
-    const extra=[btn('nc-pill nc-wide','Add my MG Original',()=>swap(window.mgAddOriginal),'Add my MG Original'),window.mgIsSongAdmin()?btn('nc-pill nc-wide','Songs to review',()=>swap(window.mgReviewSongs),'Songs to review'):''];
+    const isAdmin=()=>{try{return!!window.mgIsSongAdmin?.()}catch{return false}};
+    const swap=make=>{window.mgStopOriginal?.();stopSong();const view_=make(()=>soundSheet());sheet.replaceChildren(sheet.firstChild,view_)};
+    const extra=[window.mgAddOriginal?btn('nc-pill nc-wide','Add my MG Original',()=>swap(window.mgAddOriginal),'Add my MG Original'):'',isAdmin()?btn('nc-pill nc-wide','Songs to review',()=>swap(window.mgReviewSongs),'Songs to review'):''];
     sheet=E('div',{className:'nc-sheet',role:'dialog',ariaLabel:'Add sound'},
       E('div',{className:'nc-head'},E('div',{style:'display:flex;align-items:center'},E('img',{src:'mg-mark.png',alt:'MG'}),E('div',{},E('h2',{},'Add ',E('span',{},'sound')),E('small',{},'Music catalog'))),btn('nc-pill','Close',closeSheet,'✕')),
       search,chips,mine,
-      btn('nc-pill nc-go nc-wide','Use a song from my phone',()=>{if(own.checked)return input.click();tick.hidden=false;say('Tick the box to choose your song.')},'Use a song from my phone'),tick,input,...extra,listenBtn,list);
+      btn('nc-pill nc-go nc-wide','Use a song from my phone',()=>{if(own.checked)return input.click();tick.hidden=false;say('Tick the box to choose your song.')},'Use a song from my phone'),tick,input,...extra,list);
     root.append(sheet);trim();find();
   }
 
@@ -289,34 +310,78 @@ async function open(){
     box.oninput=find;panel('Mention',box,list,E('p',{},'The name shows on your picture. They are not told yet.'));find();
   }
 
-  // The photo screen: tap or swipe for the next filter, its name shows in the middle.
-  function editor(source){
-    const canvas=E('canvas',{className:'nc-edit',ariaLabel:'Your photo. Tap for the next filter.'}),name=E('div',{className:'nc-name'}),looks=['Original',...Object.keys(MG_FILTERS)],words=[],img=new Image();
-    let look=0,hide,start=null,held=null,ready=false,pinch=0,last=null,lastAt=0;const fingers=new Map();
-    const label=n=>n==='Original'?'Normal':n;
-    const render=()=>{if(!ready)return;const g=canvas.getContext('2d');g.drawImage(img,0,0,canvas.width,canvas.height);EFFECTS[looks[look]](g,canvas,0);
-      const k=canvas.width/W;for(const t of words){g.save();g.font='900 '+t.size*k+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle=t.color;if(t.glow){g.shadowColor=t.color;g.shadowBlur=24*k}g.fillText(t.text,t.x,t.y,canvas.width-20);g.restore()}};
-    const choose=i=>{look=(i+looks.length)%looks.length;render();name.textContent=label(looks[look]);clearTimeout(hide);hide=setTimeout(()=>name.textContent='',1400)};
+  // The editor. A photo and a video open here first; caption and sharing come after Next.
+  function editor(file,source){
+    const isVideo=file.type.startsWith('video/'),looks=['Original','Paris','Los Angeles','Jakarta','MG Neon'];looks.push(...Object.keys(MG_FILTERS).filter(n=>!looks.includes(n)));
+    const canvas=E('canvas',{className:'nc-edit',ariaLabel:'Your '+(isVideo?'video':'photo')+'. Swipe for the next filter.'}),name=E('div',{className:'nc-name'}),words=[],strokes=[];
+    const clip=isVideo?E('video',{src:source,loop:true,playsInline:true,autoplay:true,preload:'auto',className:'nc-hidden'}):new Image(),had=song.buf;
+    let look=0,hide,start=null,held=null,ready=false,pinch=0,last=null,lastAt=0,pen=null,stroke=null,loop=0,live=true,baking=false,done=null;const fingers=new Map();
+    const label=n=>n==='Original'?'Normal':n,touched=()=>{done=null};
+    const added=()=>isVideo&&song.buf&&song.buf!==had; // a song picked while editing
+    const paintOn=(g,cv,from,n)=>{g.drawImage(from,0,0,cv.width,cv.height);EFFECTS[n](g,cv,0);
+      const k=cv.width/W;g.lineCap=g.lineJoin='round';
+      for(const s of strokes){g.strokeStyle=s.color;g.lineWidth=12*cv.width/720;g.beginPath();s.pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p.x*cv.width/canvas.width,p.y*cv.height/canvas.height));g.lineTo(s.pts.at(-1).x*cv.width/canvas.width+.1,s.pts.at(-1).y*cv.height/canvas.height);g.stroke()}
+      for(const t of words)paint(g,{...t,x:t.x*cv.width/canvas.width,y:t.y*cv.height/canvas.height},k,cv.width)};
+    const render=()=>{if(ready)paintOn(canvas.getContext('2d'),canvas,clip,looks[look])};
+    const tick=()=>{if(!live)return;loop=requestAnimationFrame(tick);if(!baking)render()};
+    const choose=i=>{look=(i+looks.length)%looks.length;touched();render();name.textContent=label(looks[look]);clearTimeout(hide);hide=setTimeout(()=>name.textContent='',1400)};
     const strip=E('div',{className:'nc-strip'}),previews=looks.map((n,i)=>{const c=E('canvas',{width:64,height:96});strip.append(btn('','Preview '+label(n),()=>choose(i),c,E('span',{},label(n))));return c});
-    img.onload=()=>{const w=Math.min(1080,img.naturalWidth);canvas.width=w;canvas.height=Math.round(img.naturalHeight*w/img.naturalWidth);ready=true;render();
-      previews.forEach((c,i)=>{const g=c.getContext('2d'),k=Math.max(64/img.naturalWidth,96/img.naturalHeight),sw=64/k,sh=96/k;g.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,0,0,64,96);EFFECTS[looks[i]](g,c,0)})};img.src=source;
+    const begin=(w,h)=>{if(ready||!w)return;const s=Math.min(1,(isVideo?720:1080)/w);canvas.width=Math.round(w*s/2)*2;canvas.height=Math.round(h*s/2)*2;ready=true;render();
+      previews.forEach((c,i)=>{const g=c.getContext('2d'),k=Math.max(64/w,96/h),sw=64/k,sh=96/k;g.drawImage(clip,(w-sw)/2,(h-sh)/2,sw,sh,0,0,64,96);EFFECTS[looks[i]](g,c,0)});if(isVideo)tick()};
+    if(isVideo){for(const ev of['loadeddata','playing'])clip.addEventListener(ev,()=>begin(clip.videoWidth,clip.videoHeight))}
+    else{clip.onload=()=>begin(clip.naturalWidth,clip.naturalHeight);clip.src=source}
+    const play=()=>{if(!isVideo)return;clip.play().catch(()=>{clip.muted=true;clip.play().catch(()=>{})});if(added()){stopSong();playSong()}};
+
     const point=e=>{const r=canvas.getBoundingClientRect(),k=Math.min(r.width/canvas.width,r.height/canvas.height);return{x:(e.clientX-r.left-(r.width-canvas.width*k)/2)/k,y:(e.clientY-r.top-(r.height-canvas.height*k)/2)/k}};
     canvas.style.touchAction='none';
-    canvas.onpointerdown=e=>{fingers.set(e.pointerId,point(e));if(fingers.size>1)return;const p=point(e),k=canvas.width/W;start={x:e.clientX,y:e.clientY};held=[...words].reverse().find(t=>Math.abs(p.x-t.x)<Math.max(70,t.size*t.text.length*.35)*k&&Math.abs(p.y-t.y)<t.size*k)||null;canvas.setPointerCapture(e.pointerId)};
-    canvas.onpointermove=e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,point(e));if(!held)return;
+    canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);if(isVideo&&clip.muted){clip.muted=false;clip.play().catch(()=>{clip.muted=true;clip.play()})}
+      if(pen){stroke={color:pen,pts:[point(e)]};strokes.push(stroke);touched();render();return}
+      fingers.set(e.pointerId,point(e));if(fingers.size>1)return;const p=point(e),k=canvas.width/W;start={x:e.clientX,y:e.clientY};held=[...words].reverse().find(t=>Math.abs(p.x-t.x)<Math.max(70,t.size*t.text.length*.35)*k&&Math.abs(p.y-t.y)<t.size*k)||null};
+    canvas.onpointermove=e=>{if(stroke){stroke.pts.push(point(e));render();return}if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,point(e));if(!held)return;touched();
       if(fingers.size>1){const[a,b]=[...fingers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)held.size=Math.max(24,Math.min(240,held.size*d/pinch));pinch=d}else Object.assign(held,point(e));render()};
-    canvas.onpointercancel=e=>{fingers.delete(e.pointerId);pinch=0;start=held=null};
-    canvas.onpointerup=e=>{fingers.delete(e.pointerId);pinch=0;if(fingers.size||!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(!held){if(Math.abs(dx)>40)choose(look+(dx<0?1:-1));else if(Math.abs(dy)<20)choose(look+1)}else if(Math.abs(dx)+Math.abs(dy)<8){if(held===last&&Date.now()-lastAt<400){words.splice(words.indexOf(held),1);render()}last=held;lastAt=Date.now()}start=held=null};
-    target=(text,size,color,glow)=>{words.push({text,size,color,glow,x:canvas.width/2,y:canvas.height*(.3+words.length%5*.08)});render()};
-    const clear=()=>{words.length=0;choose(0);closeSheet()};
-    const tool=(icon,label_,f)=>btn('nc-tool','Photo '+label_,f,E('b',{},icon),E('span',{},label_));
+    canvas.onpointercancel=e=>{fingers.delete(e.pointerId);pinch=0;start=held=stroke=null};
+    canvas.onpointerup=e=>{if(stroke){stroke=null;return}fingers.delete(e.pointerId);pinch=0;if(fingers.size||!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;
+      if(!held){if(Math.abs(dx)>40)choose(look+(dx<0?1:-1));else if(Math.abs(dy)<20)choose(look+1)}else if(Math.abs(dx)+Math.abs(dy)<8){if(held===last&&Date.now()-lastAt<400){words.splice(words.indexOf(held),1);touched();render()}last=held;lastAt=Date.now()}start=held=null};
+    target=(text,size,color,glow)=>{words.push({text,size,color,glow,x:canvas.width/2,y:canvas.height*(.3+words.length%5*.08)});touched();render()};
+
+    // Draw.
+    const colors=['#ffffff','#ff2fb3','#7b2ff7','#00e5ff','#ffe600','#000000'],bar=E('div',{className:'nc-pens',hidden:true});
+    const draw_=on=>{pen=on;bar.hidden=!on;[...bar.querySelectorAll('.nc-dot')].forEach((b,i)=>b.classList.toggle('on',colors[i]===on))};
+    bar.append(...colors.map(c=>{const b=btn('nc-dot','Pen '+c,()=>draw_(c));b.style.setProperty('background',c,'important');return b}),
+      btn('nc-pill','Undo drawing',()=>{strokes.pop();touched();render()},'Undo'),btn('nc-pill','Done drawing',()=>draw_(null),'Done'));
+    const clear=()=>{words.length=strokes.length=0;choose(0);closeSheet()};
+    const tool=(icon,label_,f)=>btn('nc-tool','Photo '+label_,()=>{draw_(null);f()},E('b',{},icon),E('span',{},label_));
     const rail=E('div',{className:'nc-tools'},tool('Aa','Text',textTool),tool('☺','Stickers',stickerTool),
-      tool('♪','Music',()=>say('A photo cannot carry a song. Choose Video, then Add sound.')),tool('@','Mention',mentionTool),
-      tool('✦','Effects',()=>panel('Effects',E('div',{className:'nc-grid'},...looks.map((n,i)=>btn('nc-pill','Filter '+label(n),()=>{choose(i);closeSheet()},label(n)))))),
-      tool('⌄','More',()=>panel('More',btn('nc-pill nc-wide','Remove words and filter',clear,'Remove words and filter'))));
-    const node=E('div',{className:'nc-stage'},canvas,name,rail);
-    const file=original=>!look&&!words.length?Promise.resolve(original):new Promise(done=>canvas.toBlob(b=>done(new File([b],'mg-photo.jpg',{type:'image/jpeg'})),'image/jpeg',.92));
-    return{node,file,strip};
+      tool('♪','Music',()=>isVideo?soundSheet():say('A photo cannot carry a song. Choose Video, then Add sound.')),tool('@','Mention',mentionTool),
+      tool('✦','Effects',()=>panel('Effects',E('div',{className:'nc-grid'},...looks.map((n,i)=>btn('nc-pill','Filter '+label(n),()=>{choose(i);closeSheet()},label(n)))),btn('nc-pill nc-wide','Remove words, drawing and filter',clear,'Remove words, drawing and filter'))),
+      tool('✎','Draw',()=>draw_('#ff2fb3')));
+    const node=E('div',{className:'nc-stage'},canvas,name,rail,bar,isVideo?clip:'');
+
+    // A video with edits is recorded again with them in the picture. It takes as long as the video runs.
+    async function bake(){
+      const type=VT(),ctx=audioCtx();if(!type||!canvas.captureStream)throw Error('This browser cannot save video edits. Remove the edits to share the video.');
+      const v=E('video',{src:source,playsInline:true,preload:'auto',className:'nc-hidden'}),out=E('canvas',{width:canvas.width,height:canvas.height,className:'nc-hidden'}),g=out.getContext('2d'),dest=ctx.createMediaStreamDestination(),own=ctx.createGain(),n=looks[look];
+      node.append(v,out);let frame=0,extra=null,r=null,cap;baking=true;clip.pause();stopSong();
+      try{
+        ctx.createMediaElementSource(v).connect(own);own.connect(dest);own.gain.value=added()?song.voice:1;
+        await v.play();paintOn(g,out,v,n);
+        const stream=out.captureStream(30);stream.addTrack(dest.stream.getAudioTracks()[0]);
+        const parts=[];r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6});r.ondataavailable=e=>parts.push(e.data);
+        const stopped=new Promise(x=>r.onstop=x);r.start();
+        if(added()){extra=ctx.createBufferSource();const gain=ctx.createGain();extra.buffer=song.buf;gain.gain.value=song.vol;extra.connect(gain);gain.connect(dest);extra.start(0,Math.min(song.start,Math.max(0,song.buf.duration-1)))}
+        const paintFrame=()=>{paintOn(g,out,v,n);paintOn(canvas.getContext('2d'),canvas,v,n);if(!v.ended)frame=requestAnimationFrame(paintFrame)};paintFrame();
+        await new Promise((ok_,no)=>{cap=setTimeout(()=>no(Error('Saving took too long. Try a shorter video.')),200000);v.onended=ok_;v.onerror=()=>no(Error('That video could not be read.'))});
+        r.stop();await stopped;const t=type.split(';')[0];return new File(parts,'mg-video.'+(t==='video/mp4'?'mp4':'webm'),{type:t});
+      }finally{clearTimeout(cap);cancelAnimationFrame(frame);if(r?.state==='recording')r.stop();try{extra?.stop()}catch{}v.pause();v.remove();out.remove();baking=false}
+    }
+    const changed=()=>look||words.length||strokes.length||added();
+    const result=async()=>{
+      if(!changed())return file;if(done)return done;
+      if(isVideo)return done=await bake();
+      render();return done=await new Promise(ok_=>canvas.toBlob(b=>ok_(new File([b],'mg-photo.jpg',{type:'image/jpeg'})),'image/jpeg',.92));
+    };
+    const close=()=>{live=false;cancelAnimationFrame(loop);if(isVideo)clip.pause();stopSong();if(song.buf!==had&&!had){song.buf=song.file=null;addLabel.textContent='Add sound'}target=null};
+    return{node,strip,rail,bar,result,changed,play,close,isVideo,pause:()=>{if(isVideo)clip.pause();stopSong();draw_(null)}};
   }
 
   // Tools: text, stickers, create, layout, drafts.
@@ -374,7 +439,7 @@ async function open(){
   }
   async function record(){
     const type=VT();if(!type||!view.captureStream)return say('This browser cannot record video. Photo still works.');
-    window.mgStopSound?.();closeSheet();
+    window.mgStopSound?.();closeSheet();stopSong();
     const out=view.captureStream(30),mic=stream.getAudioTracks();
     if(mic.length||song.buf){const ctx=audioCtx(),dest=ctx.createMediaStreamDestination();
       if(mic.length){const gain=ctx.createGain();gain.gain.value=song.voice;ctx.createMediaStreamSource(new MediaStream(mic)).connect(gain);gain.connect(dest)}
@@ -404,22 +469,30 @@ async function open(){
     counting=setInterval(()=>{if(--n)return big.textContent=n;clearInterval(counting);counting=0;big.textContent='';then()},1000);
   }
   function review(file,draftId){
-    if(dead)return;const src=URL.createObjectURL(file),isVideo=file.type.startsWith('video/');
-    closeSheet();target=null;const edit=isVideo?null:editor(src);
-    const media=isVideo?E('video',{src,controls:true,loop:true,playsInline:true,autoplay:true}):edit.node;
-    const current=()=>edit?edit.file(file):Promise.resolve(file);
-    let busy=false;
+    if(dead)return;const src=URL.createObjectURL(file);
+    closeSheet();target=null;const edit=editor(file,src);
+    let busy=false,final=file;
     const send=async story=>{if(busy)return;busy=true;say('Posting…');
-      try{const path=await uploadMedia(await current());const r=await(story?db.from('stories').insert({path}):db.from('posts').insert({image:path,caption:cap.value.trim()}));
-        if(r.error){await db.storage.from('photos').remove([path]);throw r.error}if(draftId)await store('readwrite',o=>o.delete(draftId)).catch(()=>{});shut();say(story?'Story shared for 24 hours.':'Posted.');await home()}
+      try{const path=await uploadMedia(final);const r=await(story?db.from('stories').insert({path}):db.from('posts').insert({image:path,caption:cap.value.trim()}));
+        if(r.error){await db.storage.from('photos').remove([path]);throw r.error}if(draftId)await store('readwrite',o=>o.delete(draftId)).catch(()=>{});leave();shut();say(story?'Story shared for 24 hours.':'Posted.');await home()}
       catch(x){busy=false;say(x.message)}};
     const cap=E('input',{placeholder:'Caption for your post',maxLength:500,ariaLabel:'Caption'});
-    const keep=async()=>{try{const f=await current();draftId=await store('readwrite',o=>o.put(draftId?{id:draftId,file:f,at:Date.now()}:{file:f,at:Date.now()}));say('Draft saved on this phone.')}catch{say('The draft could not be saved.')}};
-    const panel=E('div',{className:'nc-done'},media,edit?edit.strip:'',cap,btn('nc-pill nc-wide','Save draft',keep,'Save draft'),
+    const keep=async()=>{try{draftId=await store('readwrite',o=>o.put(draftId?{id:draftId,file:final,at:Date.now()}:{file:final,at:Date.now()}));say('Draft saved on this phone.')}catch{say('The draft could not be saved.')}};
+    const leave=()=>{closeSheet();edit.close();URL.revokeObjectURL(src);panel.remove()};
+    const toShare=on=>{edit.rail.hidden=edit.strip.hidden=next.hidden=top.hidden=on;share.hidden=!on;edit.node.style.pointerEvents=on?'none':''};
+    const next=btn('nc-pill nc-go nc-wide','Next',async()=>{if(busy)return;busy=true;closeSheet();edit.pause();next.disabled=true;
+      const work=edit.result(); // starts inside the tap, so iPhone lets the video play
+      if(edit.isVideo&&edit.changed()){next.textContent='Saving your edits… keep MG open'}
+      try{final=await work;toShare(true)}catch(x){say(x.message||'Your edits could not be saved.')}
+      next.textContent='Next';next.disabled=false;busy=false;edit.play()},'Next');
+    const top=btn('nc-x nc-leave','Discard and retake',leave,svg(I.x));
+    const share=E('div',{className:'nc-share',hidden:true},cap,btn('nc-pill nc-wide','Save draft',keep,'Save draft'),
       E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-go nc-wide','Add to story',()=>send(true),'Add to story'),btn('nc-pill nc-go nc-wide','Post',()=>send(false),'Post')),
-      E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-wide','Retake',()=>{closeSheet();target=null;URL.revokeObjectURL(src);panel.remove()},'Retake'),
-        btn('nc-pill nc-wide','Save to phone',async()=>{const f=await current(),u=URL.createObjectURL(f),a=E('a',{href:u,download:f.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},'Save to phone')));
-    root.append(panel);if(isVideo)media.play().catch(()=>{media.muted=true;media.play().catch(()=>{})});
+      E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-wide','Retake',leave,'Retake'),
+        btn('nc-pill nc-wide','Save to phone',()=>{const u=URL.createObjectURL(final),a=E('a',{href:u,download:final.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},'Save to phone')),
+      btn('nc-pill nc-wide','Back to edit',()=>{if(!busy)toShare(false)},'Back to edit'));
+    const panel=E('div',{className:'nc-done'},edit.node,edit.strip,next,share,top);
+    root.append(panel);edit.play();
   }
 
   const shutter=btn('nc-rec','Record',()=>{
@@ -430,7 +503,7 @@ async function open(){
     countdown(mode==='VIDEO'?record:mode==='BOOMERANG'?boomerang:photo);
   });
   // Story: tap for a photo, hold for video.
-  shutter.addEventListener('pointerdown',()=>{if(mode==='STORY'&&rec?.state!=='recording')holding=setTimeout(()=>{holding=-1;record()},400)});
+  shutter.addEventListener('pointerdown',()=>{if(mode==='STORY'&&rec?.state!=='recording')holding=setTimeout(()=>{holding=-1;record()},550)});
   for(const ev of ['pointerup','pointercancel'])shutter.addEventListener(ev,()=>{if(holding===-1){stop();setTimeout(()=>holding=0,50)}else clearTimeout(holding)});
   shutter.addEventListener('contextmenu',e=>e.preventDefault());
   const modes=E('div',{className:'nc-modes'},...['Story','Normal','Video','Boomerang','Live'].map(name=>{const b=btn(name==='Video'?'on':'',name,async()=>{
@@ -451,4 +524,6 @@ async function open(){
   await start();
 }
 camera=open;
+// One way into the music catalog, used by the camera's Add sound and the Reel menu's Add music.
+window.openMusicPicker=()=>{window.mgCamSheet=true;return camera()};
 })();
