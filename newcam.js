@@ -30,27 +30,8 @@ const EFFECTS={
   Mono:(g,cv)=>{const{width:w,height:h}=cv;layer(g,w,h,'saturation','#808080');layer(g,w,h,'overlay','#777',.25)},
   'Beat Sync':(g,cv,beat)=>{const{width:w,height:h}=cv;layer(g,w,h,'overlay',ramp(g,w,h,'#2e00ff','#ff00c8'),.35+.55*beat);layer(g,w,h,'screen','#ff2fb3',.28*beat)},
 };
-// The Founder's city filters, with his exact CSS values. iPhone's canvas has no filter setting,
+// The Founder's filters. iPhone's canvas has no filter setting,
 // so the same colour maths (from the CSS filter spec) runs on the graphics chip, one step at a time.
-const MG_FILTERS={
-  'Paris':'brightness(1.08) contrast(.92) saturate(.85) sepia(.18)',
-  'Los Angeles':'brightness(1.05) contrast(1.12) saturate(1.25) hue-rotate(-8deg)',
-  'Jakarta':'brightness(.98) contrast(1.18) saturate(1.1) sepia(.25)',
-  'Oslo':'brightness(1.1) contrast(.95) saturate(.8)',
-  'Melbourne':'brightness(1.06) contrast(1.05) saturate(1.15) sepia(.12)',
-  'Rio de Janeiro':'brightness(1.07) contrast(1.15) saturate(1.4)',
-  'Buenos Aires':'brightness(1.04) contrast(1.1) saturate(.9) sepia(.2)',
-  'Abu Dhabi':'brightness(1.09) contrast(1.08) saturate(1.2) hue-rotate(8deg)',
-  'Lagos':'brightness(1.03) contrast(1.22) saturate(1.35)',
-  'Moon':'grayscale(1) brightness(1.1) contrast(1.1)',
-  'Clarendon':'contrast(1.2) saturate(1.35)',
-  'Gingham':'brightness(1.05) hue-rotate(-10deg) sepia(.15)',
-  'Juno':'contrast(1.15) saturate(1.4) sepia(.1)',
-  'Lark':'brightness(1.1) contrast(.95) saturate(1.1)',
-  'Valencia':'contrast(1.08) brightness(1.08) sepia(.25)',
-  'MG Neon':'brightness(1.06) contrast(1.2) saturate(1.45) hue-rotate(-15deg)',
-  'MG Superstar':'brightness(1.12) contrast(1.15) saturate(1.3)',
-};
 // One CSS filter step as a colour matrix (row by row) and an amount added.
 const step=(name,v)=>{const same=[1,0,0,0,1,0,0,0,1],times=k=>same.map(x=>x*k);
   if(name==='brightness')return[times(v),0];
@@ -84,12 +65,48 @@ const grade=css=>{
     gl.viewport(0,0,cv.width,cv.height);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,cv);
     gl.uniformMatrix3fv(c.m,false,m);gl.uniform1fv(c.a,a);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);g.drawImage(canvas,0,0)};
 };
-for(const[name,css]of Object.entries(MG_FILTERS))EFFECTS[name]=grade(css);
+// The Founder's full set: [colour and blur, grain, dark edges, tint, tint strength]. Grain only on Gritty, Grainy and Lo-res. An iPhone canvas has no blur,
+// so the picture is shrunk or layered instead.
+const LOOKS={
+  'Simple':['brightness(1.05) contrast(1.02) saturate(1.05)',0,0,'#000',0],
+  'Fade':['brightness(1.12) contrast(.82) saturate(.75) sepia(.18)',0,0.15,'#000',0],
+  'Hyper':['saturate(2.2) contrast(1.25) hue-rotate(18deg) brightness(1.1)',0,0.1,'#000',0],
+  'Graphite':['grayscale(1) contrast(1.15) brightness(1.05)',0,0.2,'#000',0],
+  'Gritty':['grayscale(1) contrast(1.6) brightness(.75)',0.45,0.5,'#000',0],
+  'Grainy':['contrast(1.1) brightness(.85) saturate(1.2)',0.3,0.3,'#000',0],
+  'Midnight':['brightness(.55) contrast(1.2) hue-rotate(25deg) saturate(1.3)',0,0.55,'#000',0],
+  'Zoom blur':['blur(3px) saturate(1.3) brightness(1.05)',0,0.2,'#000',0],
+  'Soft light':['brightness(1.18) contrast(.9) saturate(1.15)',0,0,'#000',0],
+  'Rio De Janeiro':['sepia(.3) saturate(1.8) hue-rotate(-15deg) brightness(1.08)',0,0.15,'#000',0],
+  'Handheld':['contrast(1.2) saturate(1.4) brightness(.98)',0,0.25,'#000',0],
+  'Lo-res':['contrast(1.3) saturate(1.1) blur(.6px)',0.2,0.2,'#000',0],
+  'Paris':['sepia(.35) saturate(1.4) hue-rotate(-12deg) brightness(1.08)',0,0.1,'#000',0],
+  'Los Angeles':['saturate(1.7) contrast(1.15) hue-rotate(8deg)',0,0.1,'#000',0],
+  'Jakarta':['contrast(1.25) saturate(1.3) brightness(.95) hue-rotate(-20deg)',0,0.25,'#000',0],
+  'MG Neon':['saturate(2) contrast(1.2) hue-rotate(35deg)',0,0.3,'#000',0],
+  'Night Flash':['brightness(1.25) contrast(1.35) saturate(.85)',0,0.4,'#000',0],
+  'Golden':['sepia(.55) saturate(1.6) brightness(1.1)',0,0.15,'#000',0],
+  'Mono':['grayscale(1) contrast(1.2)',0,0.3,'#000',0],
+};
+const spare=E('canvas',{});
+const copy=(cv,k=1)=>{spare.width=Math.max(2,Math.round(cv.width*k));spare.height=Math.max(2,Math.round(cv.height*k));spare.getContext('2d').drawImage(cv,0,0,spare.width,spare.height);return spare};
+const blurred={
+  'Zoom blur':(g,cv)=>{const from=copy(cv),{width:w,height:h}=cv;g.save();for(let i=1;i<=6;i++){const k=1+i*.018;g.globalAlpha=1/(i+1);g.drawImage(from,(w-w*k)/2,(h-h*k)/2,w*k,h*k)}g.restore()},
+  'Soft light':(g,cv)=>g.drawImage(copy(cv,.7),0,0,cv.width,cv.height),
+  'Lo-res':(g,cv)=>g.drawImage(copy(cv,.4),0,0,cv.width,cv.height),
+};
+for(const[name,[css,noise,edges,tint,strength]]of Object.entries(LOOKS)){
+  const colour=grade(css.replace(/blur\([^)]*\)/,''));
+  EFFECTS[name]=(g,cv,beat)=>{const{width:w,height:h}=cv;colour(g,cv,beat);blurred[name]?.(g,cv);
+    if(strength)layer(g,w,h,'soft-light',tint,strength);
+    if(edges){const r=Math.hypot(w,h)/2,v=g.createRadialGradient(w/2,h/2,r*.55,w/2,h/2,r);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.75)');layer(g,w,h,'source-over',v,edges)}
+    if(noise){g.save();g.globalCompositeOperation='overlay';g.globalAlpha=noise*.55;g.translate(-Math.random()*64,-Math.random()*64);g.fillStyle=g.createPattern(grain,'repeat');g.fillRect(0,0,w+64,h+64);g.restore()}};
+}
 
 document.head.append(E('style',{},`
 .nc{position:fixed;inset:0;z-index:1000;background:#05010d;color:#fff;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #msg{z-index:1100}
-.nc canvas.nc-view{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;margin:0;max-height:none;border-radius:0}
+.nc canvas.nc-view{touch-action:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;margin:0;max-height:none;border-radius:0}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-b{all:unset!important;box-sizing:border-box!important;cursor:pointer!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;color:#fff!important;background:none;border:0;box-shadow:none!important;margin:0!important;min-height:0;-webkit-tap-highlight-color:transparent!important;text-shadow:0 1px 4px rgba(0,0,0,.7)!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-b:focus-visible{outline:2px solid #ff2fb3!important}
 .nc svg{width:28px;height:28px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
@@ -269,6 +286,14 @@ async function open(){
   for(const n of ['pointerup','pointercancel'])view.addEventListener(n,e=>{const p=point(e);fingers.delete(e.pointerId);pinch=0;if(fingers.size||!drag)return;
     if(e.clientY<90&&n==='pointerup')items.splice(items.indexOf(drag),1);drag=null;bin.hidden=true});
 
+  // Swipe the camera picture left or right for the next effect. A drag on words or a sticker moves it instead.
+  const shown=E('div',{className:'nc-name'});let from=null,fade=0;
+  view.addEventListener('pointerdown',e=>{from=!drag&&fingers.size===1?{x:e.clientX,y:e.clientY}:null;if(from)view.setPointerCapture(e.pointerId)});
+  view.addEventListener('pointerup',e=>{if(!from)return;const dx=e.clientX-from.x,dy=e.clientY-from.y;from=null;if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy))return;
+    const all=[...fx.children],at=all.findIndex(b=>b.classList.contains('on')),next=all[(at+(dx<0?1:-1)+all.length)%all.length];next.click();fx.scrollLeft=next.offsetLeft-(fx.clientWidth-next.offsetWidth)/2; // scrollIntoView would move the whole camera
+    
+    shown.textContent=effect==='Original'?'Normal':effect;clearTimeout(fade);fade=setTimeout(()=>shown.textContent='',900)});
+
   // Effects row: each circle is a live picture of you with that effect.
   const thumbs=[],fx=E('div',{className:'nc-fx'},...Object.keys(EFFECTS).map(name=>{const c=E('canvas',{width:116,height:116});thumbs.push([name,c]);
     const b=btn(name==='Original'?'on':'',name,()=>{effect=name;[...fx.children].forEach(x=>x.classList.toggle('on',x===b))},c,E('span',{},name));return b}));
@@ -278,12 +303,11 @@ async function open(){
   const playSong=(dest,loud=true)=>{const ctx=audioCtx(),s=ctx.createBufferSource(),gain=ctx.createGain();s.buffer=song.buf;gain.gain.value=song.vol;analyser=ctx.createAnalyser();analyser.fftSize=256;
     s.connect(gain);gain.connect(analyser);if(loud)gain.connect(ctx.destination);if(dest)gain.connect(dest);s.start(0,Math.min(song.start,Math.max(0,song.buf.duration-1)));playing=s;return s};
   const addLabel=E('span',{},'Add sound');
-  // An Apple preview picked to listen to. Apple does not allow it inside a video, so it is never recorded.
-  let pick=null,pickAudio=null;
+  // An Apple preview being listened to. It plays once and never goes with a post.
+  let pickAudio=null;
   const stopPick=()=>{pickAudio?.pause();pickAudio=null};
-  const playPick=()=>{stopPick();if(!pick)return;pickAudio=new Audio(pick.preview);pickAudio.loop=true;pickAudio.play().catch(()=>{})};
   async function load(file){
-    try{const data=await file.arrayBuffer();song.buf=await audioCtx().decodeAudioData(data);song.file=file;song.name=file.name.replace(/\.[^.]+$/,'');song.start=0;pick=null;stopPick();addLabel.textContent=song.name;return true}
+    try{const data=await file.arrayBuffer();song.buf=await audioCtx().decodeAudioData(data);song.file=file;song.name=file.name.replace(/\.[^.]+$/,'');song.start=0;stopPick();addLabel.textContent=song.name;return true}
     catch{say('That file could not be read. Try an MP3, M4A or WAV.');return false}
   }
   let sheet=null;
@@ -294,8 +318,7 @@ async function open(){
     own.onchange=()=>{if(own.checked)input.click()};
     const tick=E('label',{className:'nc-own',hidden:true},own,'I own this music or have permission to use it');
     const trim=()=>{
-      if(!song.buf)return mine.replaceChildren(...(pick?[E('b',{},'♪ '+pick.title),E('p',{},pick.artist+' · Preview only. It is not added to your video.'),
-        E('div',{},btn('nc-pill','Play preview',playPick,'▶ Play'),btn('nc-pill nc-wide','Remove sound',()=>{pick=null;stopPick();addLabel.textContent='Add sound';trim()},'Remove sound'))]:[]));
+      if(!song.buf)return mine.replaceChildren();
       const c=E('canvas',{width:600,height:100,className:'nc-wave'}),data=song.buf.getChannelData(0),step=Math.floor(data.length/100)||1,peaks=Array.from({length:100},(_,i)=>{let m=0;for(let j=i*step;j<(i+1)*step&&j<data.length;j+=50)m=Math.max(m,Math.abs(data[j]));return m}),top=Math.max(...peaks)||1;
       const at=E('p',{}),paint=()=>{const x=c.getContext('2d');x.clearRect(0,0,600,100);peaks.forEach((p,i)=>{x.fillStyle=i/100>=song.start/song.buf.duration?'#ff2fb3':'#4b2c85';const h=Math.max(4,p/top*96);x.fillRect(i*6,(100-h)/2,4,h)});at.textContent='Starts at '+Math.floor(song.start/60)+':'+String(Math.floor(song.start%60)).padStart(2,'0')};
       const range=(label,max,value,step_,f)=>{const r=E('input',{type:'range',min:0,max,step:step_,ariaLabel:label});r.value=value;r.oninput=()=>f(+r.value);return[E('p',{},label),r]};
@@ -312,34 +335,36 @@ async function open(){
     const HIP=['Drake','50 Cent','Kendrick Lamar'],RNB=['Brent Faiyaz','SZA','Usher'];
     const PICKS=[["I'm Back Pooh Shiesty",'Pooh Shiesty','Back'],['Best Of Me Lil Baby','Lil Baby','Best of Me'],['Dead Fresh Lil Baby','Lil Baby','Dead Fresh'],['My Only Vice Justice The Weeknd','','My Only Vice'],
       ["Hold On We're Going Home Drake",'Drake','Hold On'],['Down On Me Jeremih','Jeremih','Down On Me'],['luther Kendrick Lamar SZA','Kendrick','luther'],['In Da Club 50 Cent','50 Cent','In da Club'],['Brent Faiyaz','Brent Faiyaz'],['SZA','SZA'],['Usher','Usher']];
-    // Tapping a song plays it in a small player. The arrow takes it to the story or reel.
+    // Tapping a song plays its clip once in a small player, next to the link to Apple Music.
     const player=E('div',{className:'nc-player',hidden:true});
     const icon=on=>{const b=list.querySelector('.playing .mg-pv');if(b)b.textContent=on?'❚❚':'▶';const p=player.querySelector('[aria-label="Pause"]');if(p)p.textContent=on?'❚❚':'▶'};
     const hidePlayer=()=>{icon(false);stopPick();player.hidden=true;list.querySelectorAll('.playing').forEach(x=>x.classList.remove('playing'))};
     const toggle=()=>{if(!pickAudio)return;const off=pickAudio.paused;off?pickAudio.play():pickAudio.pause();icon(off)};
     const tryOut=(s,row)=>{if(row.classList.contains('playing')&&pickAudio)return toggle();hidePlayer();window.mgStopSound?.();window.mgStopOriginal?.();stopSong();row.classList.add('playing');
-      pickAudio=new Audio(s.preview);pickAudio.loop=true;pickAudio.play().catch(()=>{});
+      pickAudio=new Audio(s.preview);pickAudio.onended=()=>icon(false);pickAudio.play().catch(()=>icon(false));
       const pause=btn('nc-pill','Pause',toggle,'❚❚');
-      player.replaceChildren(E('img',{src:s.cover||mgNoArt,alt:''}),E('div',{},E('b',{},s.title),E('small',{},s.artist+' · Preview only'),E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music')),
-        pause,btn('nc-pill nc-go','Add to story or reel',()=>useApple(s),'→'));
+      player.replaceChildren(E('img',{src:s.cover||mgNoArt,alt:''}),E('div',{},E('b',{},s.title),E('small',{},s.artist+' · Preview only'),...(text=>[text,mgBadge(s.link,()=>text.remove())])(E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music'))),
+        pause);
       player.hidden=false;icon(true)};
-    tryOut.take=s=>useApple(s);
     list.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('.mg-tap')&&!/^Save /.test(b.getAttribute('aria-label')||''))hidePlayer()},true);
-    const useApple=s=>{song.buf=song.file=null;pick=s;addLabel.textContent=s.title;closeSheet();playPick();say('Preview only. It plays while you set up and is not added to your video.')};
     const apple=async q=>{
       if(q)return window.mgSongRows(q,tryOut);
       if(chip==='Saved')return window.mgSavedRows(tryOut);
       if(chip==='MG Originals')return[];
-      if(chip==='For you')return window.mgPickRows(PICKS,tryOut);
-      if(chip==='Trending'){try{const[a,b]=await Promise.all([window.mgTopRows(18,tryOut),window.mgTopRows(15,tryOut)]),rows=a.flatMap((r,i)=>b[i]?[r,b[i]]:[r]);if(rows.length)return rows}catch{}}
-      return window.mgMixRows(chip==='Hip-Hop'?HIP:chip==='R&B'?RNB:[...HIP,...RNB],tryOut)};
+      if(chip==='For you')return longer(window.mgPickRows(PICKS,tryOut),[18,15]);
+      if(chip==='Trending'){const rows=await tops([18,15]);return rows.length?rows:window.mgMixRows([...HIP,...RNB],tryOut)}
+      return longer(window.mgMixRows(chip==='Hip-Hop'?HIP:RNB,tryOut),[chip==='Hip-Hop'?18:15])};
+    // One long list: the first songs, then Apple's current top Hip-Hop and R&B songs, each song once.
+    const tops=async genres=>{const got=await Promise.allSettled(genres.map(g=>window.mgTopRows(g,tryOut))),[a=[],b=[]]=got.map(g=>g.value);return Array.from({length:Math.max(a.length,b.length)},(_,i)=>[a[i],b[i]]).flat().filter(Boolean)};
+    const longer=async(first,genres)=>{const[a,b]=await Promise.allSettled([first,tops(genres)]),seen=new Set(),rows=[...(a.value||[]),...(b.value||[])].filter(r=>{const id=r.dataset.song;return!seen.has(id)&&seen.add(id)});
+      if(!rows.length&&a.status==='rejected')throw a.reason;return rows};
     // MG songs that may go into a video come first, then Apple previews.
     const find=async()=>{const q=search.value.trim(),my=++turn;
       list.replaceChildren(E('p',{},'Loading songs…'));
       const[ours,theirs]=await Promise.allSettled([songsReady().then(()=>window.mgUsableRows({q,chip,use:async f=>{if(await load(f)){trim();mine.scrollIntoView()}}})),apple(q)]);
       if(my!==turn)return;
       const a=ours.value||[],b=theirs.value||[];
-      list.replaceChildren(...a,...(b.length?[E('p',{},'Preview only · 30s · not added to your video'),...b,E('p',{},'Previews provided courtesy of iTunes.')]:[]),
+      list.replaceChildren(...a,...(b.length?[E('p',{},'30s previews · listen only · tap a song for Apple Music'),...b,E('p',{},'Previews provided courtesy of iTunes.')]:[]),
         ...(theirs.status==='rejected'?[E('p',{},'Song search did not load.'),btn('nc-pill nc-wide','Retry',()=>find(),'Retry')]:!a.length&&!b.length?[E('p',{},chip==='Saved'?'No saved songs yet.':chip==='MG Originals'?'No approved songs here yet.':'No songs found.')]:[]))};
     search.oninput=()=>{clearTimeout(wait);wait=setTimeout(find,450)};
     const isAdmin=()=>{try{return!!window.mgIsSongAdmin?.()}catch{return false}};
@@ -364,7 +389,7 @@ async function open(){
 
   // The editor. A photo and a video open here first; caption and sharing come after Next.
   function editor(file,source){
-    const isVideo=file.type.startsWith('video/'),looks=['Original','Paris','Los Angeles','Jakarta','MG Neon'];looks.push(...Object.keys(MG_FILTERS).filter(n=>!looks.includes(n)));
+    const isVideo=file.type.startsWith('video/'),looks=['Original',...Object.keys(LOOKS)];
     const canvas=E('canvas',{className:'nc-edit',ariaLabel:'Your '+(isVideo?'video':'photo')+'. Swipe for the next filter.'}),name=E('div',{className:'nc-name'}),words=[],strokes=[];
     const clip=isVideo?E('video',{src:source,loop:true,playsInline:true,autoplay:true,preload:'auto',className:'nc-hidden'}):new Image(),had=song.buf;
     let look=0,hide,start=null,held=null,ready=false,pinch=0,last=null,lastAt=0,pen=null,stroke=null,loop=0,live=true,baking=false,done=null;const fingers=new Map();
@@ -376,7 +401,7 @@ async function open(){
       for(const t of words)paint(g,{...t,x:t.x*cv.width/canvas.width,y:t.y*cv.height/canvas.height},k,cv.width)};
     const render=()=>{if(ready)paintOn(canvas.getContext('2d'),canvas,clip,looks[look])};
     const tick=()=>{if(!live)return;loop=requestAnimationFrame(tick);if(!baking)render()};
-    const choose=i=>{look=(i+looks.length)%looks.length;touched();render();name.textContent=label(looks[look]);clearTimeout(hide);hide=setTimeout(()=>name.textContent='',1400)};
+    const choose=i=>{look=(i+looks.length)%looks.length;touched();render();name.textContent=label(looks[look]);clearTimeout(hide);hide=setTimeout(()=>name.textContent='',900)};
     const strip=E('div',{className:'nc-strip'}),previews=looks.map((n,i)=>{const c=E('canvas',{width:64,height:96});strip.append(btn('','Preview '+label(n),()=>choose(i),c,E('span',{},label(n))));return c});
     const begin=(w,h)=>{if(ready||!w)return;const s=Math.min(1,(isVideo?720:1080)/w);canvas.width=Math.round(w*s/2)*2;canvas.height=Math.round(h*s/2)*2;ready=true;render();
       previews.forEach((c,i)=>{const g=c.getContext('2d'),k=Math.max(64/w,96/h),sw=64/k,sh=96/k;g.drawImage(clip,(w-sw)/2,(h-sh)/2,sw,sh,0,0,64,96);EFFECTS[looks[i]](g,c,0)});if(isVideo)tick()};
@@ -568,7 +593,7 @@ async function open(){
   const gallery=E('input',{type:'file',accept:'image/*,video/mp4,video/webm,video/quicktime',hidden:true,ariaLabel:'Gallery file'});
   gallery.onchange=()=>{const f=gallery.files[0];if(f)review(f);gallery.value=''};
 
-  root.append(view,bin,
+  root.append(view,bin,shown,
     E('div',{className:'nc-top'},E('img',{src:'mg-mark.png',alt:'MG'}),btn('nc-x','Close camera',()=>{shut();home()},svg(I.x)),btn('nc-add','Add sound',soundSheet,svg(I.note),addLabel),
       btn('nc-flip','Flip camera',()=>{if(rec?.state==='recording')return;facing=facing==='user'?'environment':'user';start()},svg(I.flip))),
     side,time,big,

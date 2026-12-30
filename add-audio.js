@@ -23,6 +23,10 @@ const apple=async(term,limit)=>{const key=limit+':'+term.toLowerCase();if(answer
 const big=u=>u.replace(/\/\d+x\d+(?=bb)/,'/600x600');
 const ALIAS={beamo:'King Beamo',capo:'Jim Jones',brent:'Brent Faiyaz',french:'French Montana',biggie:'The Notorious B.I.G.',pac:'Tupac'};
 const clock=ms=>{const t=Math.round(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+// Apple's official badge, unchanged, linking to the song. Until the file is in assets/, the plain text link stands alone.
+const badge=(link,got)=>{const a=E('a',{href:link,target:'_blank',rel:'noopener noreferrer',className:'mg-badge',ariaLabel:'Listen on Apple Music',hidden:true});
+  a.append(E('img',{src:'assets/listen-on-apple-music.svg',alt:'Listen on Apple Music',onload:()=>{a.hidden=false;got?.()},onerror:()=>a.remove()}));return a};
+window.mgBadge=badge;
 const songRow=(s,use)=>{
   if(typeof use==='function')return pickRow(s,use);
   const saved=()=>read().some(x=>x.id===s.id);
@@ -30,18 +34,18 @@ const songRow=(s,use)=>{
   const play=B('▶',()=>{const mine=audio?.src===s.preview&&!audio.paused;stop();app.querySelectorAll('.mg-pv').forEach(x=>x.textContent='▶');if(mine)return;
     audio=new Audio(s.preview);audio.onended=()=>play.textContent='▶';play.textContent='❚❚';return audio.play()},'mg-pv');play.setAttribute('aria-label','Preview '+s.title);
   return E('div',{className:'mg-song'},E('img',{src:big(s.cover||'')||mgNoArt,alt:'',onerror:e=>{e.target.onerror=null;e.target.src=mgNoArt}}),E('div',{},E('b',{},s.title),E('span',{className:'mg-by'},E('small',{},s.artist),s.ms?E('small',{},clock(s.ms)):null,s.ex?E('span',{className:'mg-ex',title:'Explicit',ariaLabel:'Explicit'},'E'):null,E('span',{className:'preview-only'},'Preview only')),
-    E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music')),heart,play);
+    ...(text=>[text,badge(s.link,()=>text.remove())])(E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music'))),heart,play);
 };
 const pickRow=(s,use)=>{
   const saved=()=>read().some(x=>x.id===s.id);
   const heart=B(saved()?'♥':'♡',()=>{keep(saved()?read().filter(x=>x.id!==s.id):[...read(),s]);heart.textContent=saved()?'♥':'♡'},'mg-heart');heart.setAttribute('aria-label','Save '+s.title);
-  const row=E('div',{className:'mg-song mg-tap',tabIndex:0,role:'button',ariaLabel:'Play '+s.title},E('img',{src:big(s.cover||'')||mgNoArt,alt:'',onerror:e=>{e.target.onerror=null;e.target.src=mgNoArt}}),
-    E('div',{},E('b',{},s.title),E('small',{},(s.ex?'[E] ':'')+s.artist+(s.ms?' · '+clock(s.ms):'')+' · Preview')),heart);
+  const row=E('div',{className:'mg-song mg-tap',tabIndex:0,role:'button',ariaLabel:'Play '+s.title},E('img',{src:big(s.cover||'')||mgNoArt,alt:'',loading:'lazy',onerror:e=>{e.target.onerror=null;e.target.src=mgNoArt}}),
+    E('div',{},E('b',{},s.title),E('small',{},(s.ex?'[E] ':'')+s.artist+(s.ms?' · '+clock(s.ms):'')+' · Preview'),badge(s.link)),heart);
+  row.dataset.song=s.id;
   const go=()=>{stop();use(s,row)};
   const play=B('▶',go,'mg-pv');play.setAttribute('aria-label','Preview '+s.title);
-  const take=B('Use',()=>{stop();use.take(s)},'mg-use');take.setAttribute('aria-label','Use '+s.title);
-  row.append(play,take);
-  row.onclick=e=>{if(!e.target.closest('button'))go()};
+  row.append(play);
+  row.onclick=e=>{if(!e.target.closest('button,a'))go()};
   row.onkeydown=e=>{if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go()}};
   return row;
 };
@@ -175,9 +179,9 @@ window.mgAddAudio=addAudio;
 window.mgSavedRows=use=>read().slice().reverse().map(s=>songRow(s,use));
 const found=async(q,limit)=>{const d=await apple(q,limit);
   return (d.results||[]).map(s=>({id:s.trackId,title:s.trackName,artist:s.artistName,cover:safe(s.artworkUrl100),preview:safe(s.previewUrl),link:safe(s.trackViewUrl),ex:s.trackExplicitness==='explicit',ms:s.trackTimeMillis})).filter(s=>s.preview&&s.link)};
-window.mgTopRows=async(genre,use)=>{const d=await (await fetch('https://itunes.apple.com/us/rss/topsongs/limit=25/'+(genre?'genre='+genre+'/':'')+'json')).json();
+window.mgTopRows=async(genre,use)=>{const d=await (await fetch('https://itunes.apple.com/us/rss/topsongs/limit='+(typeof use==='function'?100:25)+'/'+(genre?'genre='+genre+'/':'')+'json')).json();
   return (d.feed?.entry||[]).map(x=>({id:+x.id.attributes['im:id'],title:x['im:name'].label,artist:x['im:artist'].label,cover:safe(x['im:image']?.at(-1)?.label),preview:safe(x.link?.find(l=>l.attributes.type?.startsWith('audio'))?.attributes.href),link:safe(x.link?.find(l=>l.attributes.rel==='alternate')?.attributes.href)})).filter(s=>s.preview&&s.link).map(s=>songRow(s,use))};
-window.mgSongRows=async(q,use)=>(await found(q,25)).map(s=>songRow(s,use));
+window.mgSongRows=async(q,use)=>(await found(q,typeof use==='function'?200:25)).map(s=>songRow(s,use));
 // Songs from several artists, taken in turn. Fails only when every search fails.
 window.mgMixRows=async(names,use)=>{const got=await Promise.allSettled(names.map(n=>found(n,8))),lists=got.filter(g=>g.status==='fulfilled').map(g=>g.value);
   if(!lists.length)throw new Error('no songs');
@@ -256,5 +260,8 @@ ${P}.mg-card2 h2{margin:4px 0;color:#fff}${P}.mg-unclaimed{margin:0;color:#e879f
 #app:has(.mg-artist) .bar .mg-mark,#app:has(.rd) .bar .mg-mark{order:-1;margin:0}
 ${P}.mg-again{display:block;margin:12px 0;color:#ff9ad5}
 ${P}.mg-song button{flex:none;width:44px;height:44px;min-height:0;margin:0;padding:0!important;border-radius:50%!important}
+html body .mg-badge.mg-badge:not(#_a#_b#_c#_d#_e#_f#_g#_h#_i){display:inline-block;margin:6px 0 2px;padding:0;line-height:0}
+html body .mg-badge.mg-badge:not(#_a#_b#_c#_d#_e#_f#_g#_h#_i)[hidden]{display:none}
+html body .mg-badge.mg-badge:not(#_a#_b#_c#_d#_e#_f#_g#_h#_i) img{height:32px!important;width:auto!important;max-width:100%;aspect-ratio:auto!important;border-radius:0!important;object-fit:contain!important;margin:0!important;filter:none!important;box-shadow:none!important}
 `));
 })();
