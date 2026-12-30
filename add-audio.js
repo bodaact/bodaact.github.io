@@ -24,13 +24,26 @@ const big=u=>u.replace(/\/\d+x\d+(?=bb)/,'/600x600');
 const ALIAS={beamo:'King Beamo',capo:'Jim Jones',brent:'Brent Faiyaz',french:'French Montana',biggie:'The Notorious B.I.G.',pac:'Tupac'};
 const clock=ms=>{const t=Math.round(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const songRow=(s,use)=>{
+  if(typeof use==='function')return pickRow(s,use);
   const saved=()=>read().some(x=>x.id===s.id);
   const heart=B(saved()?'♥':'♡',()=>{keep(saved()?read().filter(x=>x.id!==s.id):[...read(),s]);heart.textContent=saved()?'♥':'♡';heart.classList.toggle('mg-saved',saved())});heart.classList.toggle('mg-saved',saved());heart.setAttribute('aria-label','Save '+s.title);
   const play=B('▶',()=>{const mine=audio?.src===s.preview&&!audio.paused;stop();app.querySelectorAll('.mg-pv').forEach(x=>x.textContent='▶');if(mine)return;
     audio=new Audio(s.preview);audio.onended=()=>play.textContent='▶';play.textContent='❚❚';return audio.play()},'mg-pv');play.setAttribute('aria-label','Preview '+s.title);
   return E('div',{className:'mg-song'},E('img',{src:big(s.cover||'')||mgNoArt,alt:'',onerror:e=>{e.target.onerror=null;e.target.src=mgNoArt}}),E('div',{},E('b',{},s.title),E('span',{className:'mg-by'},E('small',{},s.artist),s.ms?E('small',{},clock(s.ms)):null,s.ex?E('span',{className:'mg-ex',title:'Explicit',ariaLabel:'Explicit'},'E'):null,E('span',{className:'preview-only'},'Preview only')),
-    E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music')),heart,play,
-    ...(typeof use==='function'?[Object.assign(B('Use',()=>{stop();use(s)},'mg-use'),{ariaLabel:'Use '+s.title})]:[]));
+    E('a',{href:s.link,target:'_blank',rel:'noopener noreferrer'},'Listen on Apple Music')),heart,play);
+};
+const pickRow=(s,use)=>{
+  const saved=()=>read().some(x=>x.id===s.id);
+  const heart=B(saved()?'♥':'♡',()=>{keep(saved()?read().filter(x=>x.id!==s.id):[...read(),s]);heart.textContent=saved()?'♥':'♡'},'mg-heart');heart.setAttribute('aria-label','Save '+s.title);
+  const row=E('div',{className:'mg-song mg-tap',tabIndex:0,role:'button',ariaLabel:'Play '+s.title},E('img',{src:big(s.cover||'')||mgNoArt,alt:'',onerror:e=>{e.target.onerror=null;e.target.src=mgNoArt}}),
+    E('div',{},E('b',{},s.title),E('small',{},(s.ex?'[E] ':'')+s.artist+(s.ms?' · '+clock(s.ms):'')+' · Preview')),heart);
+  const go=()=>{stop();use(s,row)};
+  const play=B('▶',go,'mg-pv');play.setAttribute('aria-label','Preview '+s.title);
+  const take=B('Use',()=>{stop();use.take(s)},'mg-use');take.setAttribute('aria-label','Use '+s.title);
+  row.append(play,take);
+  row.onclick=e=>{if(!e.target.closest('button'))go()};
+  row.onkeydown=e=>{if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go()}};
+  return row;
 };
 // Artist page. Nothing here is invented: songs and covers come from Apple, and a claim is an email the Founder reads.
 // Claim page, drawn to the Founder's picture. It emails the claim; MG stores no claim and takes no ID.
@@ -170,6 +183,11 @@ window.mgMixRows=async(names,use)=>{const got=await Promise.allSettled(names.map
   if(!lists.length)throw new Error('no songs');
   const seen=new Set(),out=[];for(let i=0;i<8;i++)for(const l of lists)if(l[i]&&!seen.has(l[i].id)){seen.add(l[i].id);out.push(l[i])}
   return out.slice(0,25).map(s=>songRow(s,use))};
+// The Founder's For you songs, in order. A song is shown only when Apple returns that artist.
+window.mgPickRows=async(picks,use)=>{const got=await Promise.allSettled(picks.map(([q])=>found(q,10)));
+  if(got.every(g=>g.status==='rejected'))throw new Error('no songs');
+  const has=(text,part)=>(text||'').toLowerCase().includes(part.toLowerCase()),seen=new Set();
+  return got.map((g,i)=>{const[,artist,title='']=picks[i],s=(g.value||[]).find(s=>has(s.artist,artist)&&has(s.title,title)&&!seen.has(s.id));if(s)seen.add(s.id);return s&&songRow(s,use)}).filter(Boolean)};
 window.mgStopSound=()=>stop();
 document.head.append(E('style',{},`
 .nc .mg-song{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,47,179,.25)}
