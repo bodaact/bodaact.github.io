@@ -26,6 +26,61 @@ const EFFECTS={
   Mono:(g,cv)=>{const{width:w,height:h}=cv;layer(g,w,h,'saturation','#808080');layer(g,w,h,'overlay','#777',.25)},
   'Beat Sync':(g,cv,beat)=>{const{width:w,height:h}=cv;layer(g,w,h,'overlay',ramp(g,w,h,'#2e00ff','#ff00c8'),.35+.55*beat);layer(g,w,h,'screen','#ff2fb3',.28*beat)},
 };
+// The Founder's city filters, with his exact CSS values. iPhone's canvas has no filter setting,
+// so the same colour maths (from the CSS filter spec) runs on the graphics chip, one step at a time.
+const MG_FILTERS={
+  'Paris':'brightness(1.08) contrast(.92) saturate(.85) sepia(.18)',
+  'Los Angeles':'brightness(1.05) contrast(1.12) saturate(1.25) hue-rotate(-8deg)',
+  'Jakarta':'brightness(.98) contrast(1.18) saturate(1.1) sepia(.25)',
+  'Oslo':'brightness(1.1) contrast(.95) saturate(.8)',
+  'Melbourne':'brightness(1.06) contrast(1.05) saturate(1.15) sepia(.12)',
+  'Rio de Janeiro':'brightness(1.07) contrast(1.15) saturate(1.4)',
+  'Buenos Aires':'brightness(1.04) contrast(1.1) saturate(.9) sepia(.2)',
+  'Abu Dhabi':'brightness(1.09) contrast(1.08) saturate(1.2) hue-rotate(8deg)',
+  'Lagos':'brightness(1.03) contrast(1.22) saturate(1.35)',
+  'Moon':'grayscale(1) brightness(1.1) contrast(1.1)',
+  'Clarendon':'contrast(1.2) saturate(1.35)',
+  'Gingham':'brightness(1.05) hue-rotate(-10deg) sepia(.15)',
+  'Juno':'contrast(1.15) saturate(1.4) sepia(.1)',
+  'Lark':'brightness(1.1) contrast(.95) saturate(1.1)',
+  'Valencia':'contrast(1.08) brightness(1.08) sepia(.25)',
+  'MG Neon':'brightness(1.06) contrast(1.2) saturate(1.45) hue-rotate(-15deg)',
+  'MG Superstar':'brightness(1.12) contrast(1.15) saturate(1.3)',
+};
+// One CSS filter step as a colour matrix (row by row) and an amount added.
+const step=(name,v)=>{const same=[1,0,0,0,1,0,0,0,1],times=k=>same.map(x=>x*k);
+  if(name==='brightness')return[times(v),0];
+  if(name==='grayscale'){const p=1-v;return[[.2126+.7874*p,.7152-.7152*p,.0722-.0722*p,.2126-.2126*p,.7152+.2848*p,.0722-.0722*p,.2126-.2126*p,.7152-.7152*p,.0722+.9278*p],0]}
+  if(name==='contrast')return[times(v),.5-.5*v];
+  if(name==='saturate')return[[.213+.787*v,.715-.715*v,.072-.072*v,.213-.213*v,.715+.285*v,.072-.072*v,.213-.213*v,.715-.715*v,.072+.928*v],0];
+  if(name==='sepia'){const p=1-v;return[[.393+.607*p,.769-.769*p,.189-.189*p,.349-.349*p,.686+.314*p,.168-.168*p,.272-.272*p,.534-.534*p,.131+.869*p],0]}
+  const c=Math.cos(v*Math.PI/180),n=Math.sin(v*Math.PI/180);
+  return[[.213+c*.787-n*.213,.715-c*.715-n*.715,.072-c*.072+n*.928,.213-c*.213+n*.143,.715+c*.285+n*.14,.072-c*.072-n*.283,.213-c*.213-n*.787,.715-c*.715+n*.715,.072+c*.928+n*.072],0]};
+let chip=null;
+function graphics(){
+  if(chip&&!chip.gl.isContextLost())return chip;
+  const canvas=E('canvas',{}),gl=canvas.getContext('webgl');if(!gl)return null;
+  const program=gl.createProgram();
+  for(const[type,code]of[[gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 t;void main(){t=p*.5+.5;gl_Position=vec4(p,0.,1.);}'],
+    [gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 t;uniform sampler2D i;uniform mat3 m[6];uniform float a[6];void main(){vec3 c=texture2D(i,t).rgb;for(int k=0;k<6;k++)c=clamp(m[k]*c+a[k],0.,1.);gl_FragColor=vec4(c,1.);}']]){
+    const x=gl.createShader(type);gl.shaderSource(x,code);gl.compileShader(x);gl.attachShader(program,x)}
+  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const p=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  return chip={canvas,gl,m:gl.getUniformLocation(program,'m[0]'),a:gl.getUniformLocation(program,'a[0]')};
+}
+const grade=css=>{
+  const steps=[...css.matchAll(/([a-z-]+)\((-?[\d.]+)/g)].map(x=>step(x[1],+x[2]));while(steps.length<6)steps.push(step('brightness',1));
+  // WebGL reads a matrix column by column.
+  const m=new Float32Array(steps.flatMap(([r])=>[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]])),a=new Float32Array(steps.map(x=>x[1]));
+  return(g,cv)=>{const c=graphics();if(!c)return;const{gl,canvas}=c;
+    if(canvas.width!==cv.width||canvas.height!==cv.height){canvas.width=cv.width;canvas.height=cv.height}
+    gl.viewport(0,0,cv.width,cv.height);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,cv);
+    gl.uniformMatrix3fv(c.m,false,m);gl.uniform1fv(c.a,a);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);g.drawImage(canvas,0,0)};
+};
+for(const[name,css]of Object.entries(MG_FILTERS))EFFECTS[name]=grade(css);
 
 document.head.append(E('style',{},`
 .nc{position:fixed;inset:0;z-index:1000;background:#05010d;color:#fff;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -77,18 +132,31 @@ html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-wide{display:flex!important;width
 .nc-sheet input[type=range]{width:100%;accent-color:#ff2fb3}
 .nc-sheet canvas.nc-wave{width:100%;height:56px;margin:8px 0 0}
 .nc-sheet p{color:#c4a5ff;font-size:13px;margin:6px 0}
+.nc-sheet select{width:100%;margin:8px 0;padding:13px;font-size:16px;border-radius:14px;border:1px solid #7b2ff7;background:#0b0418;color:#fff}
+.nc-sheet input[type=file]:not([hidden]){width:100%;margin:4px 0;font-size:14px;color:#c4a5ff}
 .nc-done{position:absolute;inset:0;background:#05010d;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));z-index:4}
 .nc-bin{position:absolute;left:0;right:0;top:0;height:90px;background:rgba(255,46,106,.85);display:flex;align-items:center;justify-content:center;font-weight:800;z-index:2;pointer-events:none}
 .nc-bin[hidden],.nc-sheet label.nc-own[hidden]{display:none}
 #ncam .nc-sheet.nc-short{top:auto;max-height:70%}
 .nc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
 .nc-sheet input[type=text]{width:100%;box-sizing:border-box;margin:10px 0;padding:13px;font-size:16px;border-radius:14px;border:1px solid #7b2ff7;background:#0b0418;color:#fff}
-html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-grid .nc-pill{padding:6px!important;font-size:14px!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-grid .nc-pill{padding:4px!important;font-size:12px!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-sticker{font-size:34px!important;min-height:56px!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-swatch{height:80px!important;border-radius:14px!important;border:1px solid #fff!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-dot{flex:none!important;width:40px!important;height:40px!important;border-radius:50%!important;border:2px solid rgba(255,255,255,.6)!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-dot.on{border:4px solid #fff!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) button.nc-pill.on{background:linear-gradient(90deg,#ff2fb3,#7b2ff7)!important}
+.nc-stage{position:relative;flex:1;min-height:0}
+.nc-edit{width:100%;height:100%;object-fit:contain;display:block}
+.nc-name{position:absolute;left:0;right:0;top:46%;text-align:center;font-weight:700;font-size:28px;text-shadow:0 2px 12px #000;pointer-events:none}
+.nc-tools{position:absolute;right:0;top:4px;display:flex;flex-direction:column;gap:6px}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-tool{width:56px!important;min-height:52px!important;border-radius:18px!important;background:rgba(30,30,40,.75)!important;font-size:10px!important;gap:1px!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-tool b{font-size:19px!important;color:#fff!important}
+#ncam .nc-done~.nc-sheet{z-index:9}
+.nc-sheet input[type=date]{width:100%;box-sizing:border-box;margin:8px 0;padding:13px;font-size:16px;border-radius:14px;border:1px solid #7b2ff7;background:#0b0418;color:#fff}
+.nc-strip{display:flex;gap:10px;overflow-x:auto;flex:none}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-strip .nc-b{flex:none!important;width:68px!important;font-size:11px!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-strip canvas{width:64px!important;height:96px!important;border-radius:12px!important;margin:0!important;aspect-ratio:auto}
 .nc-done video,.nc-done>img{flex:1;min-height:0;width:100%;object-fit:contain;margin:0;aspect-ratio:auto}
 #ncam .nc-sheet{max-height:none;top:calc(8px + env(safe-area-inset-top))}
 #ncam .nc-head h2{font-size:28px;line-height:1.1}#ncam .nc-head h2 span{color:#e93fd0}
@@ -169,7 +237,7 @@ async function open(){
     catch{say('That file could not be read. Try an MP3, M4A or WAV.');return false}
   }
   let sheet=null;
-  const closeSheet=()=>{stopSong();window.mgStopSound?.();sheet?.remove();sheet=null};
+  const closeSheet=()=>{stopSong();window.mgStopSound?.();window.mgStopOriginal?.();sheet?.remove();sheet=null};
   function soundSheet(){
     if(rec?.state==='recording')return;closeSheet();
     const own=E('input',{type:'checkbox'}),input=E('input',{type:'file',accept:'audio/*',hidden:true,ariaLabel:'My song file'}),mine=E('div',{className:'nc-card'}),list=E('div',{}),search=E('input',{type:'search',placeholder:'Search songs',ariaLabel:'Search the catalog',maxLength:80});
@@ -187,34 +255,88 @@ async function open(){
       paint();
     };
     input.onchange=async()=>{const f=input.files[0];if(f&&await load(f)){window.mgStopSound?.();trim()}input.value=''};
-    // Only songs that may go into a video are listed here: MG Originals and licensed songs. MG has none yet.
+    // Only songs that may go into a video are listed here: approved MG Originals and licensed songs.
     let turn=0,wait,listen=false,chip='For you';
     const CHIPS=['For you','Trending','MG Originals','Hip-Hop','R&B','Saved'],chips=E('div',{className:'nc-chips'},...CHIPS.map(n=>{const b=btn('nc-pill'+(n===chip?' on':''),n,()=>{chip=n;search.value='';[...chips.children].forEach(x=>x.classList.toggle('on',x===b));find()},n);return b}));
     const find=async()=>{const q=search.value.trim(),my=++turn;
-      if(!listen)return list.replaceChildren(E('p',{},q?'No usable songs match '+q+' yet.':'No MG Originals or licensed songs yet.'));
+      if(!listen){window.mgStopOriginal();
+        try{const rows=await window.mgUsableRows({q,chip,use:async f=>{if(await load(f)){trim();mine.scrollIntoView()}}});if(my!==turn)return;
+          list.replaceChildren(...(rows.length?rows:[E('p',{},q?'No usable songs match '+q+' yet.':chip==='Saved'?'No saved songs yet.':'No approved songs here yet.')]))}
+        catch{if(my===turn)list.replaceChildren(E('p',{},'Songs did not load. Check your connection and try again.'))}
+        return}
       list.replaceChildren(E('p',{},'Loading songs…'));
       try{const rows=q?await window.mgSongRows(q):chip==='Saved'?window.mgSavedRows():await window.mgTopRows({'Hip-Hop':18,'R&B':15}[chip]);if(my!==turn)return;
         list.replaceChildren(...(rows.length?[...rows,E('p',{},'Previews provided courtesy of iTunes.')]:[E('p',{},'No songs found.')]))}
       catch{if(my===turn)list.replaceChildren(E('p',{},'Songs did not load. Wait a minute and try again.'))}};
     search.oninput=()=>{clearTimeout(wait);wait=setTimeout(find,450)};
-    const listenBtn=btn('nc-pill nc-wide','Listen only',()=>{listen=!listen;window.mgStopSound?.();listenBtn.textContent=listen?'Back to songs for videos':'Listen only: Apple previews';find()},'Listen only: Apple previews');
+    const listenBtn=btn('nc-pill nc-wide','Listen only',()=>{listen=!listen;window.mgStopSound?.();window.mgStopOriginal();listenBtn.textContent=listen?'Back to songs for videos':'Listen only: Apple previews';find()},'Listen only: Apple previews');
+    const swap=make=>{window.mgStopOriginal();stopSong();const view_=make(()=>soundSheet());sheet.replaceChildren(sheet.firstChild,view_)};
+    const extra=[btn('nc-pill nc-wide','Add my MG Original',()=>swap(window.mgAddOriginal),'Add my MG Original'),window.mgIsSongAdmin()?btn('nc-pill nc-wide','Songs to review',()=>swap(window.mgReviewSongs),'Songs to review'):''];
     sheet=E('div',{className:'nc-sheet',role:'dialog',ariaLabel:'Add sound'},
       E('div',{className:'nc-head'},E('div',{style:'display:flex;align-items:center'},E('img',{src:'mg-mark.png',alt:'MG'}),E('div',{},E('h2',{},'Add ',E('span',{},'sound')),E('small',{},'Music catalog'))),btn('nc-pill','Close',closeSheet,'✕')),
       search,chips,mine,
-      btn('nc-pill nc-go nc-wide','Use a song from my phone',()=>{if(own.checked)return input.click();tick.hidden=false;say('Tick the box to choose your song.')},'Use a song from my phone'),tick,input,listenBtn,list);
+      btn('nc-pill nc-go nc-wide','Use a song from my phone',()=>{if(own.checked)return input.click();tick.hidden=false;say('Tick the box to choose your song.')},'Use a song from my phone'),tick,input,...extra,listenBtn,list);
     root.append(sheet);trim();find();
+  }
+
+  // Set while a photo is open for editing, so Text, Stickers and Mention go onto that photo.
+  let target=null;
+  function mentionTool(){
+    const box=E('input',{type:'text',placeholder:'Search a member',ariaLabel:'Search a member',maxLength:20}),list=E('div',{});let turn=0;
+    const find=async()=>{const q=box.value.toLowerCase().replace(/[^a-z0-9_.]/g,''),my=++turn;
+      const r=await db.from('profiles').select('username').ilike('username',q+'%').limit(8);if(my!==turn)return;
+      list.replaceChildren(...(r.error?[E('p',{},'Members did not load.')]:r.data.length?r.data.map(u=>btn('nc-pill nc-wide','Mention '+u.username,()=>add('@'+u.username,56,'#ffffff',true),'@'+u.username)):[E('p',{},'No member by that name.')]))};
+    box.oninput=find;panel('Mention',box,list,E('p',{},'The name shows on your picture. They are not told yet.'));find();
+  }
+
+  // The photo screen: tap or swipe for the next filter, its name shows in the middle.
+  function editor(source){
+    const canvas=E('canvas',{className:'nc-edit',ariaLabel:'Your photo. Tap for the next filter.'}),name=E('div',{className:'nc-name'}),looks=['Original',...Object.keys(MG_FILTERS)],words=[],img=new Image();
+    let look=0,hide,start=null,held=null,ready=false,pinch=0,last=null,lastAt=0;const fingers=new Map();
+    const label=n=>n==='Original'?'Normal':n;
+    const render=()=>{if(!ready)return;const g=canvas.getContext('2d');g.drawImage(img,0,0,canvas.width,canvas.height);EFFECTS[looks[look]](g,canvas,0);
+      const k=canvas.width/W;for(const t of words){g.save();g.font='900 '+t.size*k+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle=t.color;if(t.glow){g.shadowColor=t.color;g.shadowBlur=24*k}g.fillText(t.text,t.x,t.y,canvas.width-20);g.restore()}};
+    const choose=i=>{look=(i+looks.length)%looks.length;render();name.textContent=label(looks[look]);clearTimeout(hide);hide=setTimeout(()=>name.textContent='',1400)};
+    const strip=E('div',{className:'nc-strip'}),previews=looks.map((n,i)=>{const c=E('canvas',{width:64,height:96});strip.append(btn('','Preview '+label(n),()=>choose(i),c,E('span',{},label(n))));return c});
+    img.onload=()=>{const w=Math.min(1080,img.naturalWidth);canvas.width=w;canvas.height=Math.round(img.naturalHeight*w/img.naturalWidth);ready=true;render();
+      previews.forEach((c,i)=>{const g=c.getContext('2d'),k=Math.max(64/img.naturalWidth,96/img.naturalHeight),sw=64/k,sh=96/k;g.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,0,0,64,96);EFFECTS[looks[i]](g,c,0)})};img.src=source;
+    const point=e=>{const r=canvas.getBoundingClientRect(),k=Math.min(r.width/canvas.width,r.height/canvas.height);return{x:(e.clientX-r.left-(r.width-canvas.width*k)/2)/k,y:(e.clientY-r.top-(r.height-canvas.height*k)/2)/k}};
+    canvas.style.touchAction='none';
+    canvas.onpointerdown=e=>{fingers.set(e.pointerId,point(e));if(fingers.size>1)return;const p=point(e),k=canvas.width/W;start={x:e.clientX,y:e.clientY};held=[...words].reverse().find(t=>Math.abs(p.x-t.x)<Math.max(70,t.size*t.text.length*.35)*k&&Math.abs(p.y-t.y)<t.size*k)||null;canvas.setPointerCapture(e.pointerId)};
+    canvas.onpointermove=e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,point(e));if(!held)return;
+      if(fingers.size>1){const[a,b]=[...fingers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)held.size=Math.max(24,Math.min(240,held.size*d/pinch));pinch=d}else Object.assign(held,point(e));render()};
+    canvas.onpointercancel=e=>{fingers.delete(e.pointerId);pinch=0;start=held=null};
+    canvas.onpointerup=e=>{fingers.delete(e.pointerId);pinch=0;if(fingers.size||!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(!held){if(Math.abs(dx)>40)choose(look+(dx<0?1:-1));else if(Math.abs(dy)<20)choose(look+1)}else if(Math.abs(dx)+Math.abs(dy)<8){if(held===last&&Date.now()-lastAt<400){words.splice(words.indexOf(held),1);render()}last=held;lastAt=Date.now()}start=held=null};
+    target=(text,size,color,glow)=>{words.push({text,size,color,glow,x:canvas.width/2,y:canvas.height*(.3+words.length%5*.08)});render()};
+    const clear=()=>{words.length=0;choose(0);closeSheet()};
+    const tool=(icon,label_,f)=>btn('nc-tool','Photo '+label_,f,E('b',{},icon),E('span',{},label_));
+    const rail=E('div',{className:'nc-tools'},tool('Aa','Text',textTool),tool('☺','Stickers',stickerTool),
+      tool('♪','Music',()=>say('A photo cannot carry a song. Choose Video, then Add sound.')),tool('@','Mention',mentionTool),
+      tool('✦','Effects',()=>panel('Effects',E('div',{className:'nc-grid'},...looks.map((n,i)=>btn('nc-pill','Filter '+label(n),()=>{choose(i);closeSheet()},label(n)))))),
+      tool('⌄','More',()=>panel('More',btn('nc-pill nc-wide','Remove words and filter',clear,'Remove words and filter'))));
+    const node=E('div',{className:'nc-stage'},canvas,name,rail);
+    const file=original=>!look&&!words.length?Promise.resolve(original):new Promise(done=>canvas.toBlob(b=>done(new File([b],'mg-photo.jpg',{type:'image/jpeg'})),'image/jpeg',.92));
+    return{node,file,strip};
   }
 
   // Tools: text, stickers, create, layout, drafts.
   const panel=(name,...kids)=>{if(rec?.state==='recording')return;closeSheet();sheet=E('div',{className:'nc-sheet nc-short',role:'dialog',ariaLabel:name},E('div',{className:'nc-head'},E('span',{},name),btn('nc-pill','Close',closeSheet,'✕')),...kids);root.append(sheet)};
-  const add=(text,size,color,glow)=>{items.push({text,size,color,glow,x:W/2,y:H*.4+items.length%5*70});closeSheet()};
+  const add=(text,size,color,glow)=>{if(target){target(text,size,color,glow);return closeSheet()}items.push({text,size,color,glow,x:W/2,y:H*.4+items.length%5*70});closeSheet()};
   function textTool(){
     const box=E('input',{type:'text',placeholder:'Type something',ariaLabel:'Your text',maxLength:60});let color='#ffffff',glow=false;
     const dots=E('div',{className:'nc-chips'},...['#ffffff','#ff2fb3','#7b2ff7','#00e5ff','#ffe600','#000000'].map(c=>{const b=btn('nc-dot','Colour '+c,()=>{color=c;[...dots.children].forEach(x=>x.classList.toggle('on',x===b))});b.style.setProperty('background',c,'important');return b}));
     const neon=btn('nc-pill','Glow text',()=>{glow=!glow;neon.classList.toggle('on',glow)},'Glow text');
     panel('Text',box,dots,neon,btn('nc-pill nc-go nc-wide','Put on screen',()=>box.value.trim()?add(box.value.trim(),64,color,glow):say('Type something first.'),'Put on screen'));
   }
-  const stickerTool=()=>panel('Stickers',E('div',{className:'nc-grid'},...['🔥','💜','✨','👑','🎵','📸','💯','🫶','⭐','🌙','💎','🚀','❤️','😂','👀','🎤'].map(x=>btn('nc-sticker','Sticker '+x,()=>add(x,120,'#fff',false),x))),E('p',{},'Drag to move. Two fingers to resize. Drop on the top to delete.'));
+  // Word stickers: typed by you, shown on the picture.
+  const words_=(name,hint,start,color)=>{const box=E('input',{type:'text',placeholder:hint,ariaLabel:hint,maxLength:40});
+    panel(name,box,btn('nc-pill nc-go nc-wide','Add sticker',()=>box.value.trim()?add(start+box.value.trim(),52,color,true):say('Type it first.'),'Add sticker'))};
+  const countTool=()=>{const box=E('input',{type:'text',placeholder:'Counting down to what',ariaLabel:'Counting down to what',maxLength:30}),day=E('input',{type:'date',ariaLabel:'Countdown date'});
+    panel('Countdown',box,day,btn('nc-pill nc-go nc-wide','Add sticker',()=>{const n=day.value?Math.ceil((new Date(day.value+'T00:00')-new Date())/864e5):-1;if(!box.value.trim()||n<0)return say('Type a name and pick a day that is not past.');add('⏳ '+box.value.trim()+' · '+(n===0?'today':n+(n===1?' day':' days')),52,'#ffe600',true)},'Add sticker'))};
+  const stickerTool=()=>panel('Stickers',E('div',{className:'nc-grid'},
+    ...[['📍 Location',()=>words_('Location','Name the place','📍 ','#ffffff')],['@ Mention',mentionTool],['# Hashtag',()=>words_('Hashtag','Type the tag','#','#00e5ff')],
+      ['♪ Music',()=>words_('Music','Song and artist name','♪ ','#ff2fb3')],['🕐 Time',()=>add(new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),72,'#ffffff',true)],['🎁 Gift',()=>add('🎁',120,'#fff',false)],['⏳ Countdown',countTool]]
+      .map(([n,f])=>btn('nc-pill',n.slice(n.indexOf(' ')+1)+' sticker',f,n))),E('div',{className:'nc-grid'},...['🔥','💜','✨','🏆','🎵','📸','💯','🫶','⭐','🌙','💎','🚀','❤️','😂','👀','🎤'].map(x=>btn('nc-sticker','Sticker '+x,()=>add(x,120,'#fff',false),x))),E('p',{},'Drag to move. Two fingers to resize. To delete: on a photo, double tap. On the camera, drop it on the top.'));
   const createTool=()=>panel('Create',E('div',{className:'nc-grid'},...[['#7b2ff7','#ff2fb3'],['#0d0221','#7b2ff7'],['#ff2fb3','#ff8a00'],['#001a33','#00e5ff'],['#000000','#000000']].map((c,i)=>{const b=btn('nc-swatch','Background '+(i+1),()=>{bg=c;closeSheet()});b.style.setProperty('background','linear-gradient(135deg,'+c[0]+','+c[1]+')','important');return b})),
     btn('nc-pill nc-wide','Use camera',()=>{bg=null;closeSheet()},'Use camera'),btn('nc-pill nc-wide','Add text',textTool,'Add text'));
   const layoutTool=()=>panel('Layout',E('div',{className:'nc-grid'},...[2,3,4,6].map(n=>btn('nc-pill',n+' photos',()=>{cells=n;shots=[];mode='NORMAL';[...modes.children].forEach(x=>x.classList.toggle('on',x.ariaLabel==='Normal'));closeSheet();say('Layout: take photo 1 of '+n+'.')},n+' photos'))),
@@ -223,7 +345,7 @@ async function open(){
     let all;try{all=await store('readonly',o=>o.getAll())}catch{return say('Drafts are not available in this browser.')}
     panel('Drafts',...(all.length?all.reverse().map((d,i)=>E('div',{style:'display:flex;gap:8px;margin:8px 0'},btn('nc-pill nc-wide','Open draft '+(i+1),()=>{closeSheet();review(d.file,d.id)},(d.file.type.startsWith('video/')?'Video':'Photo')+' · '+new Date(d.at).toLocaleString()),btn('nc-pill','Delete draft '+(i+1),async()=>{await store('readwrite',o=>o.delete(d.id));draftTool()},'Delete'))):[E('p',{},'No drafts yet. Take a photo or video, then tap Save draft.')]));
   }
-  const toolsSheet=()=>panel('Tools',E('div',{className:'nc-grid'},...[['Text',textTool],['Stickers',stickerTool],['Create',createTool],['Layout',layoutTool],['Drafts',draftTool]].map(([n,f])=>btn('nc-pill',n,f,n))));
+  const toolsSheet=()=>panel('Tools',E('div',{className:'nc-grid'},...[['Text',textTool],['Stickers',stickerTool],['Create',createTool],['Layout',layoutTool],['Drafts',draftTool],['Mention',mentionTool]].map(([n,f])=>btn('nc-pill',n,f,n))));
 
   // Rail.
   const dark=()=>{const c=small.getContext('2d');c.drawImage(view,0,0,45,80);const d=c.getImageData(0,0,45,80).data;let n=0;for(let i=0;i<d.length;i+=4)n+=d[i]+d[i+1]+d[i+2];return n/(d.length/4*3)<60};
@@ -283,18 +405,20 @@ async function open(){
   }
   function review(file,draftId){
     if(dead)return;const src=URL.createObjectURL(file),isVideo=file.type.startsWith('video/');
-    const media=isVideo?E('video',{src,controls:true,loop:true,playsInline:true,autoplay:true}):E('img',{src,alt:'Your photo'});
+    closeSheet();target=null;const edit=isVideo?null:editor(src);
+    const media=isVideo?E('video',{src,controls:true,loop:true,playsInline:true,autoplay:true}):edit.node;
+    const current=()=>edit?edit.file(file):Promise.resolve(file);
     let busy=false;
     const send=async story=>{if(busy)return;busy=true;say('Posting…');
-      try{const path=await uploadMedia(file);const r=await(story?db.from('stories').insert({path}):db.from('posts').insert({image:path,caption:cap.value.trim()}));
+      try{const path=await uploadMedia(await current());const r=await(story?db.from('stories').insert({path}):db.from('posts').insert({image:path,caption:cap.value.trim()}));
         if(r.error){await db.storage.from('photos').remove([path]);throw r.error}if(draftId)await store('readwrite',o=>o.delete(draftId)).catch(()=>{});shut();say(story?'Story shared for 24 hours.':'Posted.');await home()}
       catch(x){busy=false;say(x.message)}};
     const cap=E('input',{placeholder:'Caption for your post',maxLength:500,ariaLabel:'Caption'});
-    const keep=async()=>{try{if(!draftId)draftId=await store('readwrite',o=>o.add({file,at:Date.now()}));say('Draft saved on this phone.')}catch{say('The draft could not be saved.')}};
-    const panel=E('div',{className:'nc-done'},media,cap,btn('nc-pill nc-wide','Save draft',keep,'Save draft'),
+    const keep=async()=>{try{const f=await current();draftId=await store('readwrite',o=>o.put(draftId?{id:draftId,file:f,at:Date.now()}:{file:f,at:Date.now()}));say('Draft saved on this phone.')}catch{say('The draft could not be saved.')}};
+    const panel=E('div',{className:'nc-done'},media,edit?edit.strip:'',cap,btn('nc-pill nc-wide','Save draft',keep,'Save draft'),
       E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-go nc-wide','Add to story',()=>send(true),'Add to story'),btn('nc-pill nc-go nc-wide','Post',()=>send(false),'Post')),
-      E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-wide','Retake',()=>{URL.revokeObjectURL(src);panel.remove()},'Retake'),
-        btn('nc-pill nc-wide','Save to phone',()=>{const a=E('a',{href:src,download:file.name});document.body.append(a);a.click();a.remove()},'Save to phone')));
+      E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-wide','Retake',()=>{closeSheet();target=null;URL.revokeObjectURL(src);panel.remove()},'Retake'),
+        btn('nc-pill nc-wide','Save to phone',async()=>{const f=await current(),u=URL.createObjectURL(f),a=E('a',{href:u,download:f.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},'Save to phone')));
     root.append(panel);if(isVideo)media.play().catch(()=>{media.muted=true;media.play().catch(()=>{})});
   }
 
