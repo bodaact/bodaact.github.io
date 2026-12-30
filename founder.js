@@ -8,7 +8,7 @@ const tidy=()=>{
   for(const b of app.querySelectorAll('.two>button'))if(b.textContent.trim()==='Message')b.classList.toggle('fx-off',profile);
   // Messages and Settings are not one of the five tabs, so none is lit.
   const title=app.querySelector(':scope>.bar b, :scope>.s8top b, :scope>div>b')?.textContent.trim();
-  document.body.classList.toggle('fx-notab',title==='Messages'||title==='Settings');
+  document.body.classList.toggle('fx-notab',document.body.classList.contains('sm-on')||['Messages','Settings','Account','Email','Password','Connected platforms','Privacy and safety','Appearance','Display and playback','Creator tools','Help','Your data','Delete account','Insights','Ownership split','Revenue scenarios','Blocked accounts'].includes(title));
   // Chrissy's voice-test line is hidden, not deleted.
   for(const el of app.querySelectorAll('div,p'))if(!el.children.length&&el.textContent.startsWith('Test message, not an AI reply'))(el.closest('.bubble')||el).classList.add('fx-off');
   for(const a of app.querySelectorAll('article a.mg-short,article .bio a')){

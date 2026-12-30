@@ -1,8 +1,9 @@
 // Chrissy controls: report, memory, daily feedback, Founder panel. Add-only.
 (()=>{
 const base=chrissy;
+window.mgMemory=memory;
 chrissy=async function(start){
-  await base(start);
+  window.mgMemBack=null;await base(start);
   const input=app.querySelector('input[placeholder="Message Chrissy"]');if(!input)return;
   if((await db.from('chrissy_consent').select().eq('user_id',me.id)).error)return; // database not set up: plain chat only
   const founder=(await db.rpc('chrissy_is_founder')).data===true;
@@ -62,7 +63,7 @@ async function memory(){
   const on=!!ok(await db.from('chrissy_consent').select().eq('user_id',me.id)).data[0]?.memory;
   const notes=ok(await db.from('chrissy_memory').select().order('id')).data;
   const add=field('Something Chrissy should remember');add.maxLength=300;
-  show(title('Chrissy memory',()=>chrissy()),E('p',{className:'note'},on?'Memory is ON. Chrissy uses only the notes you see here.':'Memory is OFF. Chrissy does not use any notes.'),
+  show(title('Chrissy memory',()=>(window.mgMemBack||chrissy)()),E('p',{className:'note'},on?'Memory is ON. Chrissy uses only the notes you see here.':'Memory is OFF. Chrissy does not use any notes.'),
     B(on?'Turn memory off':'Turn memory on',async()=>{ok(await db.from('chrissy_consent').upsert({user_id:me.id,memory:!on,changed_at:new Date().toISOString()}));await memory()},'p'),
     ...notes.map(n=>{const i=E('input',{value:n.note,maxLength:300,ariaLabel:'Memory note'});return E('div',{className:'two'},i,B('Save',async()=>{ok(await db.from('chrissy_memory').update({note:i.value.trim()}).eq('id',n.id));say('Saved.')}),B('Delete',async()=>{ok(await db.from('chrissy_memory').delete().eq('id',n.id));await memory()}))}),
     notes.length<20?E('div',{className:'two'},add,B('Add',async()=>{if(!add.value.trim())return;ok(await db.from('chrissy_memory').insert({note:add.value.trim()}));await memory()})):null,
