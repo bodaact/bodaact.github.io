@@ -82,7 +82,7 @@ reels=async function(){
     const who=B('',run(()=>profile(p.user_id)),'s8who');who.append(face(p.profiles),E('b',{},p.profiles.username));
     const follow=p.user_id===me.id?null:B(following?'Following':'Follow',run(async()=>{ok(await(following?db.from('follows').delete().match({follower:me.id,followed:p.user_id}):db.from('follows').insert({followed:p.user_id})));following=!following;follow.textContent=following?'Following':'Follow'}),'p s8follow');
     const av=B('',run(()=>profile(p.user_id)),'s8ic');av.append(face(p.profiles,'s8ring'));av.setAttribute('aria-label','Profile of '+p.profiles.username);
-    return E('div',{className:'reel'},v,E('div',{className:'s8rail'},av,like,talk,gift,send,more),E('div',{className:'s8info'},E('div',{},who,follow),E('p',{},p.caption)),E('div',{className:'s8prog'},bar));
+    return E('div',{className:'reel'},v,E('div',{className:'s8rail'},av,like,talk,gift,send,p.user_id===me.id?null:(()=>{const r=B('',()=>mgRecreate(p),'s8ic mg-re');r.append(E('span',{style:'font-size:30px;line-height:1'},'\u21BB'),E('small',{},'Re-create'));r.setAttribute('aria-label','Re-create this');return r})(),more),E('div',{className:'s8info'},E('div',{},who,follow),E('p',{},p.caption)),E('div',{className:'s8prog'},bar));
   }));
   show(list.length?box:E('div',{className:'reels s8empty'},E('p',{},reelTab==='Following'?'Follow creators to see their videos here.':'No videos yet.'),B('Post a video',run(()=>create()),'p')),top);
 };
