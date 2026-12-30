@@ -153,7 +153,7 @@ html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-fx .on canvas{border-color:#ff2fb
 .nc-mid{display:flex;align-items:center;justify-content:space-between;padding:10px 28px}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-gal,html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-wand{width:52px!important;height:52px!important;border-radius:14px!important;background:rgba(10,4,24,.6)!important;border:1.5px solid rgba(255,255,255,.55)!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-wand{border-radius:50%!important;border:0!important}
-html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-rec{width:78px!important;height:78px!important;border-radius:50%!important;background:#fff!important;border:6px solid #e54bd8!important;box-shadow:0 0 22px #7b2ff7!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-rec{width:78px!important;height:78px!important;border-radius:50%!important;background:#fff!important;border:6px solid #e54bd8!important;box-shadow:0 0 22px #7b2ff7!important;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-rec.on{background:#ff2e6a!important;border-radius:24px!important}
 html body .nc-modes{display:flex!important;justify-content:space-around!important;padding:2px 10px!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-modes .nc-b{padding:6px 8px!important;color:#bdb4d6!important;font-weight:600!important;border-bottom:3px solid transparent!important}
@@ -643,8 +643,11 @@ async function open(){
     if(rec?.state==='recording')return stop();
     countdown(mode==='VIDEO'?record:mode==='BOOMERANG'?boomerang:photo);
   });
-  // Story: tap for a photo, hold for video.
-  shutter.addEventListener('pointerdown',()=>{if(mode==='STORY'&&rec?.state!=='recording')holding=setTimeout(()=>{holding=-1;record()},550)});
+  // Hold the button to record, let go to stop. A tap works as before.
+  shutter.addEventListener('pointerdown',e=>{
+    if(mode==='BOOMERANG'||cells||counting||busyBoom||rec?.state==='recording'||!(video.videoWidth||bg))return;
+    try{shutter.setPointerCapture(e.pointerId)}catch{}
+    clearTimeout(holding);holding=setTimeout(()=>{holding=-1;record()},300)});
   for(const ev of ['pointerup','pointercancel'])shutter.addEventListener(ev,()=>{if(holding===-1){stop();setTimeout(()=>holding=0,50)}else clearTimeout(holding)});
   shutter.addEventListener('contextmenu',e=>e.preventDefault());
   const modes=E('div',{className:'nc-modes'},...['Story','Normal','Video','Boomerang','Live'].map(name=>{const b=btn(name==='Video'?'on':'',name,async()=>{
