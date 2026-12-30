@@ -21,7 +21,7 @@ const WEB=[
 ];
 const out=(url,label)=>E('a',{href:url,target:'_blank',rel:'noopener noreferrer',className:'mg-svc'},label);
 const screen=()=>{
-  const name=E('input',{placeholder:'Search anything',ariaLabel:'Search anything',maxLength:100,enterKeyHint:'search'});
+  const name=E('input',{placeholder:'A person, job, class, product or artist',ariaLabel:'Search anything',maxLength:100,enterKeyHint:'search'});
   const members=E('div',{}),links=E('div',{className:'mg-svcs'});
   let turn=0;
   name.oninput=async()=>{
@@ -37,7 +37,7 @@ const screen=()=>{
 };
 const add=()=>{
   const after=app.querySelector(':scope>.mg-golive')||app.querySelector(':scope>.mg-mind');
-  if(after&&!app.querySelector('.mg-find'))after.after(E('button',{type:'button',className:'mg-find',onclick:screen},E('b',{},'Search anything'),E('small',{},'People, posts, artists and the web')));
+  if(after&&!app.querySelector('.mg-find'))after.after(E('button',{type:'button',className:'mg-find',onclick:screen},E('b',{},'Search anything'),E('small',{},'People, posts, jobs, classes and the web')));
 };
 new MutationObserver(()=>setTimeout(add,130)).observe(app,{childList:true});add();
 // Links the player list does not cover get an Open button on the post.
