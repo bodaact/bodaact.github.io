@@ -40,3 +40,12 @@ ${P}#app .plats :is(b,span,small){font-size:13px!important}
 ${P}#app .s8act>button:first-child::after{content:" Like";font-size:14px}
 `));
 })();
+// Founder type scale: headings, names, descriptions and Reel captions.
+(()=>{const P='body:not(#_a#_b#_c#_d#_e#_f#_g#_h#_i#_j)',F='Inter,system-ui,-apple-system,sans-serif';
+document.head.append(E('style',{},`
+${P}{font-family:${F};letter-spacing:-.01em}
+${P} #app :is(h1,.bar>b){font:800 1.65rem/1.1 ${F}!important;letter-spacing:-.03em}
+${P} #app :is(h3,.th-row b,.sm-tx b){font:750 1.15rem/1.2 ${F}!important}
+${P} #app :is(.th-row small,.sm-tx small){font:500 .9rem/1.35 ${F}!important}
+${P} #app .s8info p{font:500 1rem/1.45 ${F}!important;text-shadow:0 2px 12px rgba(0,0,0,.65)}
+`));})();
