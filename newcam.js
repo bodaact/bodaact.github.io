@@ -30,6 +30,29 @@ const EFFECTS={
   Mono:(g,cv)=>{const{width:w,height:h}=cv;layer(g,w,h,'saturation','#808080');layer(g,w,h,'overlay','#777',.25)},
   'Beat Sync':(g,cv,beat)=>{const{width:w,height:h}=cv;layer(g,w,h,'overlay',ramp(g,w,h,'#2e00ff','#ff00c8'),.35+.55*beat);layer(g,w,h,'screen','#ff2fb3',.28*beat)},
 };
+// Alive: a still photo becomes an 8 second looping video that moves with the member's own sound.
+const LOOP=8,GAP=.36; // never more than 3 pulses a second, so it does not strobe
+const steady=t=>Math.exp(-(t%(LOOP/12))*7);
+const pulses=(buf,from)=>{
+  const rate=buf.sampleRate,d=buf.getChannelData(0),hop=Math.round(rate/50),at=Math.floor(from*rate),n=Math.min(LOOP*50,Math.floor((d.length-at)/hop)),e=[];let low=0;
+  for(let i=0;i<n;i++){let sum=0;for(let j=0;j<hop;j++){low+=(d[at+i*hop+j]-low)*.025;sum+=low*low}e.push(Math.sqrt(sum/hop))}
+  const top=Math.max(...e,0);if(top<.002)return()=>0;
+  const hits=[];e.forEach((v,i)=>{const rise=v-(e[i-3]||0);if(rise>top*.14&&(!hits.length||i/50-hits.at(-1)[0]>=GAP))hits.push([i/50,Math.min(1,.45+v/top*.55)])});
+  return t=>{let p=0;for(const[h,power]of hits){if(h>t)break;p=power*Math.exp(-(t-h)*7)}return p};
+};
+const spark=E('canvas',{width:32,height:32});{const x=spark.getContext('2d'),r=x.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(.3,'#ff7ad9');r.addColorStop(1,'rgba(123,47,247,0)');x.fillStyle=r;x.fillRect(0,0,32,32)}
+const SPARKS=Array.from({length:28},(_,i)=>({x:(i*.618)%1,y:(i*.377)%1,size:.012+(i%5)*.006,turns:1+i%2,sway:i}));
+const alivePaint=(g,cv,base,t,p)=>{
+  const{width:w,height:h}=cv,a=t/LOOP*Math.PI*2,zoom=(k,x=0)=>g.drawImage(base,(w-w*k)/2+x,(h-h*k)/2,w*k,h*k),k=1.05+.025*Math.sin(a)+.045*p;
+  zoom(k,Math.cos(a)*w*.008);
+  if(p>.05){g.save();g.globalCompositeOperation='screen';g.globalAlpha=.22*p;zoom(k+.05);g.restore()}
+  const c=((t/LOOP*2)%1)*2.4-.7,l=g.createLinearGradient(w*(c-.25),0,w*(c+.25),h*.35); // a band of light crosses twice
+  l.addColorStop(0,'rgba(255,47,179,0)');l.addColorStop(.5,'rgba(255,170,240,.34)');l.addColorStop(1,'rgba(123,47,247,0)');layer(g,w,h,'screen',l);
+  g.save();g.globalCompositeOperation='screen';
+  for(const s of SPARKS){const y=((s.y-t/LOOP*s.turns)%1+1)%1,z=w*s.size*(1+p*.9);g.globalAlpha=Math.sin(y*Math.PI)*.85;g.drawImage(spark,(s.x+Math.sin(a+s.sway)*.03)*w-z,y*h-z,z*2,z*2)}
+  g.restore();
+  const v=g.createRadialGradient(w/2,h/2,Math.hypot(w,h)*.3,w/2,h/2,Math.hypot(w,h)*.52);v.addColorStop(0,'rgba(123,47,247,0)');v.addColorStop(.6,'rgba(123,47,247,.5)');v.addColorStop(1,'rgba(255,47,179,.95)');layer(g,w,h,'screen',v,.22+.6*p);
+};
 // The Founder's filters. iPhone's canvas has no filter setting,
 // so the same colour maths (from the CSS filter spec) runs on the graphics chip, one step at a time.
 // One CSS filter step as a colour matrix (row by row) and an amount added.
@@ -206,6 +229,8 @@ html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) button.nc-pill.on{background:linear-g
 .nc-name{position:absolute;left:0;right:0;top:46%;text-align:center;font-weight:700;font-size:28px;text-shadow:0 2px 12px #000;pointer-events:none}
 .nc-tools{position:absolute;right:0;top:4px;display:flex;flex-direction:column;gap:6px}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-tool{width:56px!important;min-height:52px!important;border-radius:18px!important;background:rgba(30,30,40,.75)!important;font-size:10px!important;gap:1px!important}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-tool.on{background:linear-gradient(135deg,#ff2fb3,#7b2ff7)!important;box-shadow:0 0 16px rgba(255,47,179,.8)!important}
+.nc-tools{max-height:calc(100% - 8px);overflow-y:auto;scrollbar-width:none}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-tool b{font-size:19px!important;color:#fff!important}
 #ncam .nc-done~.nc-sheet{z-index:9}
 .nc-sheet input[type=date]{width:100%;box-sizing:border-box;margin:8px 0;padding:13px;font-size:16px;border-radius:14px;border:1px solid #7b2ff7;background:#0b0418;color:#fff}
@@ -406,20 +431,29 @@ async function open(){
     const clip=isVideo?E('video',{src:source,loop:true,playsInline:true,autoplay:true,preload:'auto',className:'nc-hidden'}):new Image(),had=song.buf;
     let look=0,hide,start=null,held=null,ready=false,pinch=0,last=null,lastAt=0,pen=null,stroke=null,loop=0,live=true,baking=false,done=null;const fingers=new Map();
     const label=n=>n==='Original'?'Normal':n,touched=()=>{done=null};
+    let alive=false,resting=false,base=null,t0=0,covered=false,pulse=steady,heard=null;
+    const still=()=>{if(base)return base;const k=Math.min(1,720/canvas.width),c=E('canvas',{width:Math.round(canvas.width*k/2)*2,height:Math.round(canvas.height*k/2)*2}),g=c.getContext('2d');g.drawImage(clip,0,0,c.width,c.height);EFFECTS[looks[look]](g,c,0);return base=c};
+    const listen=()=>{const key=song.buf?song.start+'/'+song.vol:'';if(heard&&heard.buf===song.buf&&heard.key===key)return;heard={buf:song.buf,key};done=null;pulse=song.buf?pulses(song.buf,Math.min(song.start,Math.max(0,song.buf.duration-1))):steady};
+    const again=()=>{listen();t0=performance.now();stopSong();if(song.buf)playSong()};
+    const move=()=>{if(!live||!alive)return;loop=requestAnimationFrame(move);if(baking||resting||!ready)return;
+      if(sheet){covered=true}else if(covered||performance.now()-t0>=LOOP*1000){covered=false;again()}
+      const t=(performance.now()-t0)/1000%LOOP;paintOn(canvas.getContext('2d'),canvas,clip,looks[look],{t,p:pulse(t)})};
+    const wake=()=>{alive=!alive;touched();aliveButton.classList.toggle('on',alive);cancelAnimationFrame(loop);
+      if(alive){resting=false;audioCtx();again();move();say(song.buf?'Your photo moves with your sound.':'Your photo is alive. Tap Music to move it with your own sound.')}else{stopSong();render()}};
     const added=()=>isVideo&&song.buf&&song.buf!==had; // a song picked while editing
-    const paintOn=(g,cv,from,n)=>{g.drawImage(from,0,0,cv.width,cv.height);EFFECTS[n](g,cv,0);
+    const paintOn=(g,cv,from,n,m)=>{if(m)alivePaint(g,cv,m.base||still(),m.t,m.p);else{g.drawImage(from,0,0,cv.width,cv.height);EFFECTS[n](g,cv,0)}
       const k=cv.width/W;g.lineCap=g.lineJoin='round';
       for(const s of strokes){g.strokeStyle=s.color;g.lineWidth=12*cv.width/720;g.beginPath();s.pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p.x*cv.width/canvas.width,p.y*cv.height/canvas.height));g.lineTo(s.pts.at(-1).x*cv.width/canvas.width+.1,s.pts.at(-1).y*cv.height/canvas.height);g.stroke()}
       for(const t of words)paint(g,{...t,x:t.x*cv.width/canvas.width,y:t.y*cv.height/canvas.height},k,cv.width)};
-    const render=()=>{if(ready)paintOn(canvas.getContext('2d'),canvas,clip,looks[look])};
+    const render=()=>{if(ready&&!alive)paintOn(canvas.getContext('2d'),canvas,clip,looks[look])};
     const tick=()=>{if(!live)return;loop=requestAnimationFrame(tick);if(!baking)render()};
-    const choose=i=>{look=(i+looks.length)%looks.length;touched();render();name.textContent=label(looks[look]);clearTimeout(hide);hide=setTimeout(()=>name.textContent='',900)};
+    const choose=i=>{look=(i+looks.length)%looks.length;base=null;touched();render();name.textContent=label(looks[look]);clearTimeout(hide);hide=setTimeout(()=>name.textContent='',900)};
     const strip=E('div',{className:'nc-strip'}),previews=looks.map((n,i)=>{const c=E('canvas',{width:64,height:96});strip.append(btn('','Preview '+label(n),()=>choose(i),c,E('span',{},label(n))));return c});
     const begin=(w,h)=>{if(ready||!w)return;const s=Math.min(1,(isVideo?720:1080)/w);canvas.width=Math.round(w*s/2)*2;canvas.height=Math.round(h*s/2)*2;ready=true;render();
       previews.forEach((c,i)=>{const g=c.getContext('2d'),k=Math.max(64/w,96/h),sw=64/k,sh=96/k;g.drawImage(clip,(w-sw)/2,(h-sh)/2,sw,sh,0,0,64,96);EFFECTS[looks[i]](g,c,0)});if(isVideo)tick()};
     if(isVideo){for(const ev of['loadeddata','playing'])clip.addEventListener(ev,()=>begin(clip.videoWidth,clip.videoHeight))}
     else{clip.onload=()=>begin(clip.naturalWidth,clip.naturalHeight);clip.src=source}
-    const play=()=>{if(!isVideo)return;clip.play().catch(()=>{clip.muted=true;clip.play().catch(()=>{})});if(added()){stopSong();playSong()}};
+    const play=()=>{if(!live)return;if(alive){resting=false;again()}if(!isVideo)return;clip.play().catch(()=>{clip.muted=true;clip.play().catch(()=>{})});if(added()){stopSong();playSong()}};
 
     const point=e=>{const r=canvas.getBoundingClientRect(),k=Math.min(r.width/canvas.width,r.height/canvas.height);return{x:(e.clientX-r.left-(r.width-canvas.width*k)/2)/k,y:(e.clientY-r.top-(r.height-canvas.height*k)/2)/k}};
     canvas.style.touchAction='none';
@@ -441,10 +475,25 @@ async function open(){
     const clear=()=>{words.length=strokes.length=0;choose(0);closeSheet()};
     const tool=(icon,label_,f)=>btn('nc-tool','Photo '+label_,()=>{draw_(null);f()},E('b',{},icon),E('span',{},label_));
     const rail=E('div',{className:'nc-tools'},tool('Aa','Text',textTool),tool('☺','Stickers',stickerTool),
-      tool('♪','Music',()=>isVideo?soundSheet():say('A photo cannot carry a song. Choose Video, then Add sound.')),tool('@','Mention',mentionTool),
+      tool('♪','Music',()=>isVideo||alive?soundSheet():say('Tap Alive first, then add your sound to the photo.')),tool('@','Mention',mentionTool),
       tool('✦','Effects',()=>panel('Effects',E('div',{className:'nc-grid'},...looks.map((n,i)=>btn('nc-pill','Filter '+label(n),()=>{choose(i);closeSheet()},label(n)))),btn('nc-pill nc-wide','Remove words, drawing and filter',clear,'Remove words, drawing and filter'))),
       tool('✎','Draw',()=>draw_('#ff2fb3')));
+    const aliveButton=isVideo?null:tool('✧','Alive',wake);if(aliveButton)rail.append(aliveButton);
     const node=E('div',{className:'nc-stage'},canvas,name,rail,bar,isVideo?clip:'');
+    // The moving photo, recorded once through with its sound.
+    async function film(){
+      const type=VT();if(!type||!canvas.captureStream)throw Error('This browser cannot make a moving photo. Tap Alive to turn it off and share the photo.');
+      const b=still(),out=E('canvas',{width:b.width,height:b.height,className:'nc-hidden'}),g=out.getContext('2d'),ctx=audioCtx(),n=looks[look];node.append(out);
+      let frame=0,extra=null,r=null;baking=true;stopSong();listen();
+      try{
+        paintOn(g,out,clip,n,{t:0,p:0,base:b});const stream=out.captureStream(30),parts=[];
+        if(song.buf){const dest=ctx.createMediaStreamDestination(),gain=ctx.createGain();extra=ctx.createBufferSource();extra.buffer=song.buf;gain.gain.value=song.vol;extra.connect(gain);gain.connect(dest);stream.addTrack(dest.stream.getAudioTracks()[0])}
+        r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6});r.ondataavailable=e=>parts.push(e.data);const stopped=new Promise(x=>r.onstop=x);r.start();
+        extra?.start(0,Math.min(song.start,Math.max(0,song.buf.duration-1)));const from=performance.now();
+        await new Promise(end=>{const paintFrame=()=>{const t=(performance.now()-from)/1000;if(t>=LOOP||!live)return end();paintOn(g,out,clip,n,{t,p:pulse(t),base:b});canvas.getContext('2d').drawImage(out,0,0,canvas.width,canvas.height);frame=requestAnimationFrame(paintFrame)};paintFrame()});
+        r.stop();await stopped;const t=type.split(';')[0];return new File(parts,'mg-alive.'+(t==='video/mp4'?'mp4':'webm'),{type:t});
+      }finally{cancelAnimationFrame(frame);if(r?.state==='recording')r.stop();try{extra?.stop()}catch{}out.remove();baking=false}
+    }
 
     // A video with edits is recorded again with them in the picture. It takes as long as the video runs.
     async function bake(){
@@ -463,14 +512,14 @@ async function open(){
         r.stop();await stopped;const t=type.split(';')[0];return new File(parts,'mg-video.'+(t==='video/mp4'?'mp4':'webm'),{type:t});
       }finally{clearTimeout(cap);cancelAnimationFrame(frame);if(r?.state==='recording')r.stop();try{extra?.stop()}catch{}v.pause();v.remove();out.remove();baking=false}
     }
-    const changed=()=>look||words.length||strokes.length||added();
+    const changed=()=>alive||look||words.length||strokes.length||added();
     const result=async()=>{
       if(!changed())return file;if(done)return done;
-      if(isVideo)return done=await bake();
+      if(isVideo||alive){const hold=v=>{node.style.pointerEvents=strip.style.pointerEvents=v};hold('none');try{return done=await(isVideo?bake():film())}finally{hold('')}}
       render();return done=await new Promise(ok_=>canvas.toBlob(b=>ok_(new File([b],'mg-photo.jpg',{type:'image/jpeg'})),'image/jpeg',.92));
     };
     const close=()=>{live=false;cancelAnimationFrame(loop);if(isVideo)clip.pause();stopSong();if(song.buf!==had&&!had){song.buf=song.file=null;addLabel.textContent='Add sound'}target=null};
-    return{node,strip,rail,bar,result,changed,play,close,isVideo,pause:()=>{if(isVideo)clip.pause();stopSong();draw_(null)}};
+    return{node,strip,rail,bar,result,changed,play,close,moving:()=>isVideo||alive,pause:()=>{resting=true;if(isVideo)clip.pause();stopSong();draw_(null)}};
   }
 
   // Tools: text, stickers, create, layout, drafts.
@@ -574,7 +623,7 @@ async function open(){
     const toShare=on=>{edit.rail.hidden=edit.strip.hidden=next.hidden=top.hidden=on;share.hidden=!on;edit.node.style.pointerEvents=on?'none':''};
     const next=btn('nc-pill nc-go nc-wide','Next',async()=>{if(busy)return;busy=true;closeSheet();edit.pause();next.disabled=true;
       const work=edit.result(); // starts inside the tap, so iPhone lets the video play
-      if(edit.isVideo&&edit.changed()){next.textContent='Saving your edits… keep MG open'}
+      if(edit.moving()&&edit.changed()){next.textContent='Saving your edits… keep MG open'}
       try{final=await work;toShare(true)}catch(x){say(x.message||'Your edits could not be saved.')}
       next.textContent='Next';next.disabled=false;busy=false;edit.play()},'Next');
     const top=btn('nc-x nc-leave','Discard and retake',leave,svg(I.x));
