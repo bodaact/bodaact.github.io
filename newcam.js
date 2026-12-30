@@ -519,7 +519,7 @@ async function open(){
       render();return done=await new Promise(ok_=>canvas.toBlob(b=>ok_(new File([b],'mg-photo.jpg',{type:'image/jpeg'})),'image/jpeg',.92));
     };
     const close=()=>{live=false;cancelAnimationFrame(loop);if(isVideo)clip.pause();stopSong();if(song.buf!==had&&!had){song.buf=song.file=null;addLabel.textContent='Add sound'}target=null};
-    return{node,strip,rail,bar,result,changed,play,close,moving:()=>isVideo||alive,pause:()=>{resting=true;if(isVideo)clip.pause();stopSong();draw_(null)}};
+    return{node,strip,rail,bar,result,changed,play,close,wake,moving:()=>isVideo||alive,pause:()=>{resting=true;if(isVideo)clip.pause();stopSong();draw_(null)}};
   }
 
   // Tools: text, stickers, create, layout, drafts.
@@ -609,7 +609,7 @@ async function open(){
     if(!wait_)return then();let n=wait_;big.textContent=n;
     counting=setInterval(()=>{if(--n)return big.textContent=n;clearInterval(counting);counting=0;big.textContent='';then()},1000);
   }
-  function review(file,draftId){
+  function review(file,draftId,from){
     if(dead)return;const src=URL.createObjectURL(file);
     closeSheet();quiet();target=null;const edit=editor(file,src);
     let busy=false,final=file;
@@ -619,21 +619,21 @@ async function open(){
       catch(x){busy=false;say(x.message)}};
     const cap=E('input',{placeholder:'Caption for your post',maxLength:500,ariaLabel:'Caption'});
     const keep=async()=>{try{draftId=await store('readwrite',o=>o.put(draftId?{id:draftId,file:final,at:Date.now()}:{file:final,at:Date.now()}));say('Draft saved on this phone.')}catch{say('The draft could not be saved.')}};
-    const leave=()=>{closeSheet();edit.close();URL.revokeObjectURL(src);panel.remove()};
+    const leave=()=>{closeSheet();edit.close();URL.revokeObjectURL(src);panel.remove()},quit=()=>{leave();if(from){shut();from.back()}};
     const toShare=on=>{edit.rail.hidden=edit.strip.hidden=next.hidden=top.hidden=on;share.hidden=!on;edit.node.style.pointerEvents=on?'none':''};
     const next=btn('nc-pill nc-go nc-wide','Next',async()=>{if(busy)return;busy=true;closeSheet();edit.pause();next.disabled=true;
       const work=edit.result(); // starts inside the tap, so iPhone lets the video play
       if(edit.moving()&&edit.changed()){next.textContent='Saving your edits… keep MG open'}
       try{final=await work;toShare(true)}catch(x){say(x.message||'Your edits could not be saved.')}
       next.textContent='Next';next.disabled=false;busy=false;edit.play()},'Next');
-    const top=btn('nc-x nc-leave','Discard and retake',leave,svg(I.x));
+    const top=btn('nc-x nc-leave','Discard and retake',quit,svg(I.x));
     const share=E('div',{className:'nc-share',hidden:true},cap,btn('nc-pill nc-wide','Save draft',keep,'Save draft'),
       E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-go nc-wide','Add to story',()=>send(true),'Add to story'),btn('nc-pill nc-go nc-wide','Post',()=>send(false),'Post')),
-      E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-wide','Retake',leave,'Retake'),
+      E('div',{style:'display:flex;gap:8px'},btn('nc-pill nc-wide','Retake',quit,from?'Back to post':'Retake'),
         btn('nc-pill nc-wide','Save to phone',()=>{const u=URL.createObjectURL(final),a=E('a',{href:u,download:final.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},'Save to phone')),
       btn('nc-pill nc-wide','Back to edit',()=>{if(!busy)toShare(false)},'Back to edit'));
     const panel=E('div',{className:'nc-done'},edit.node,edit.strip,next,share,top);
-    root.append(panel);edit.play();
+    root.append(panel);edit.play();if(from){cap.value=from.caption||'';edit.wake()}
   }
 
   const shutter=btn('nc-rec','Record',()=>{
@@ -662,6 +662,8 @@ async function open(){
   show(mark);watch.observe(app,{childList:true});document.body.append(root);draw();
   if(window.mgCamSong){const f=window.mgCamSong;window.mgCamSong=null;load(f)}
   if(window.mgCamSheet){window.mgCamSheet=false;soundSheet()}
+  // MG Alive from the Create post page: straight to the editor with that photo, so the camera stays off.
+  if(window.mgAlivePhoto){const a=window.mgAlivePhoto;window.mgAlivePhoto=null;return review(a.file,undefined,a)}
   await start();
 }
 camera=open;
