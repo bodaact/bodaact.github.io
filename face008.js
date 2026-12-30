@@ -1,6 +1,6 @@
 // 008 face effects. One face effect can be worn with one filter. Drawn on the camera canvas, so it is saved too.
 (()=>{
-const FACES=[['none','None','∅'],['crown','Crown 001','👑'],['aura','Seat Aura','🟣'],['halo','Halo','😇'],['sparkle','Sparkle','✨'],['glasses','Neon Glasses','👓'],['fire','Fire Crown','🔥'],['ice','Ice Crown','❄️']];
+const FACES=[['none','None','∅'],['aura','Seat Aura','🟣'],['halo','Halo','😇'],['sparkle','Sparkle','✨'],['glasses','Neon Glasses','👓']];
 let key='none',sparks=[],hint=null;
 function box(p){
   const W=720,H=1280,pt=i=>({x:p[i].x*W,y:p[i].y*H});

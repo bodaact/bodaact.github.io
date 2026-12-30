@@ -14,7 +14,7 @@ const F=[
 ['Showcase','🌟','Premiere','Show a new project first.','event','Open Events'],
 ['Showcase','💬','Auto Captions','Your words on screen in MG style.'],
 ['LIVE','🎁','Goal Live','Fans help a creator reach a goal.'],
-['LIVE','♛','Battle Leagues','Bronze, Silver and Crown battles.'],
+['LIVE','♛','Battle Leagues','Bronze, Silver and Gold battles.'],
 ['LIVE','📣','Request Line','A queue for questions, requests and shoutouts.'],
 ['Community','◎','Circles','Teachers, builders, comedians, business owners and more.','club','Open Clubs'],
 ['Community','🪪','Creator Passport','Teacher, builder, comedian, business, host, seller and artist badges.'],

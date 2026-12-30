@@ -138,7 +138,7 @@ camera=async function(){
   audio.onchange=async()=>{const f=audio.files[0];audio.value='';if(!f)return;if(f.size>30e6)return say('Choose a song under 30 MB.');
     try{await loadSong(f);beatTiles.forEach(x=>mark(x,false));mark(songTile,true);micTile.hidden=false;say('Song ready. It starts over when you press Record. Use only music you made or have permission to use.')}
     catch{stopSong();mark(songTile,false);micTile.hidden=true;say('That audio file could not play on this device. Try MP3 or M4A.')}};
-  [...app.querySelectorAll('button')].find(b=>b.textContent.includes('Record')).parentElement.after(rowOf('Sound',songTile,micTile,...beatTiles),audio,rowOf('Looks',...lookTiles),rowOf('Effects',grainTile,worldTile,doorTile,faceTile('crown','👑','Crown'),faceTile('glow','⭐','Eye glow')),worldRow,file);
+  [...app.querySelectorAll('button')].find(b=>b.textContent.includes('Record')).parentElement.after(rowOf('Sound',songTile,micTile,...beatTiles),audio,rowOf('Looks',...lookTiles),rowOf('Effects',grainTile,worldTile,faceTile('glow','⭐','Eye glow')),worldRow,file);
   resetTiles=()=>{worldRow.hidden=true;on.crown=on.glow=false;for(const x of[worldTile,...app.querySelectorAll('.mg-fx.on')])mark(x,false)};
 };
 })();

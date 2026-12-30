@@ -8,7 +8,7 @@ document.head.append(E('style',{},`.c8av{width:100%;height:100%;border-radius:50
 .c8welcome{height:380px;object-fit:cover;object-position:50% 12%;margin:8px 0}
 .c8world{height:200px;object-fit:cover;object-position:50% 12%;margin:6px 0 10px}`));
 function chrissyProfile(){
-  show(title('Chrissy AI',()=>run(chrissy)()),pic('portrait','c8big','Chrissy AI portrait wearing a gold crown'),
+  show(title('Chrissy AI',()=>run(chrissy)()),pic('avatar','c8big','Chrissy AI portrait'),
     E('p',{style:'text-align:center'},'Your AI. Your seat. Your aura. 💗'),E('p',{className:'note',style:'text-align:center'},'Chrissy is an AI, not a person.'),B('💗 Chat with Chrissy',chrissy,'p'));
 }
 const base=chrissy;

@@ -57,7 +57,7 @@ function home(){
     E('div',{className:'mc-title'},'Marketplace'),E('p',{className:'mc-sub'},'One Home. ',E('span',{},'All Creators.')),
     search,cats,E('div',{className:'mc-flag'},'Preview with sample listings. Nothing here is for sale.'),
     grid,empty,E('div',{className:'row'},B('Sell',()=>sell(),'p'),B('My seller page',dashboard),B('Orders',orders),B('Founder admin',admin)),
-    E('div',{className:'mc-chrissy'},E('img',{src:'chrissy-portrait.jpg',alt:'Chrissy, an AI character'}),E('div',{},E('b',{},'Chrissy AI'),E('div',{},'Need help finding the perfect beat or merch?'),B('Ask Chrissy →',()=>say('Chrissy cannot search the marketplace yet.')))),
+    E('div',{className:'mc-chrissy'},E('img',{src:'chrissy-avatar.jpg',alt:'Chrissy, an AI character'}),E('div',{},E('b',{},'Chrissy AI'),E('div',{},'Need help finding the perfect beat or merch?'),B('Ask Chrissy →',()=>say('Chrissy cannot search the marketplace yet.')))),
     E('div',{className:'mc-lock'},'🔒 Payments not open yet'),
     E('h2',{},'Chrissy Creator Picks'),E('p',{className:'note'},'As an Amazon Associate I earn from qualifying purchases.'),E('p',{className:'note'},'Links are off until Amazon Associates approval. No picks yet.'),
     B('Marketplace rules',policies)));

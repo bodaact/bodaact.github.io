@@ -72,7 +72,7 @@ function tone(){
 }
 const oldLook=look;look=function(){oldLook();tone()};
 // Reels: the three signature effects, one tap into the camera with that effect on.
-const SIGNATURE=[['👑 Crown','Crown 001 face'],['🟣 Seat Aura','Seat Aura face'],['🚪 Portal','Portal Door effect']];
+const SIGNATURE=[];
 const use=label=>run(async()=>{await camera();app.querySelector('.studio [aria-label="'+label+'"]')?.click()});
 // Home: a red LIVE badge for each person who is live right now (from the real list, nothing made up).
 async function liveNow(row){

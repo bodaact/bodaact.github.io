@@ -8,8 +8,7 @@ const NEW={
   'MG Drive':[[BLUE,V],25,[BLUE,V,P],(g,t)=>{wash(g,'soft-light',.8,BLUE,V,P);g.save();g.strokeStyle=BLUE;g.globalAlpha=.55;g.lineWidth=4;g.beginPath();for(let i=0;i<22;i++){const y=(i/22+t*.7)%1*H;g.moveTo(50,y);g.lineTo(170,y+45);g.moveTo(W-50,y);g.lineTo(W-170,y+45)}g.stroke();g.restore()}],
   'Bronx Neon':[[V,P],45,[BLUE,P,WHITE],g=>{wash(g,'overlay',.45,V,P);g.save();g.font='900 40px system-ui';g.textAlign='center';g.shadowColor=P;g.shadowBlur=24;g.fillStyle=WHITE;g.fillText('MG • BRONX NEON',W/2,955);g.restore()}],
   'Chrissy Aura':[[P,V,BLUE],70,[P,V,BLUE],(g,t)=>{wash(g,'soft-light',.7,P,V,BLUE);halo(g,245+Math.sin(t*4)*13,6)}],
-  'Beat Pulse':[[P,V,BLUE],40,[P,V,BLUE],(g,t)=>{const k=window.mgBeatLevel?.()??Math.pow(1-(t*2%1),3);wash(g,'soft-light',.35+k*.65,P,V,BLUE);halo(g,240+k*45,5+k*5)}],
-  'Crown MG':[[V,P],60,[WHITE,P,V],g=>{wash(g,'soft-light',.6,V,P);g.save();g.fillStyle=WHITE;g.shadowColor=P;g.shadowBlur=26;g.beginPath();[[300,250],[292,180],[330,212],[360,160],[390,212],[428,180],[420,250]].forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.closePath();g.fill();g.restore()}]
+  'Beat Pulse':[[P,V,BLUE],40,[P,V,BLUE],(g,t)=>{const k=window.mgBeatLevel?.()??Math.pow(1-(t*2%1),3);wash(g,'soft-light',.35+k*.65,P,V,BLUE);halo(g,240+k*45,5+k*5)}]
 };
 // The six looks already there get moving sparkles too.
 const SPARKS={'Nebula Glow':[90,[BLUE,V,P]],'Aura Pink':[55,[P,WHITE]],'Cyber Violet':[35,[BLUE,V,P]],'Golden Pink':[80,[P,WHITE]],'Moon Night':[110,[WHITE,BLUE]],Galaxy:[40,[WHITE,V]]};

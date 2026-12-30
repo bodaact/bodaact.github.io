@@ -10,9 +10,9 @@ const seen=new Map();
 const shout=text=>{banner.textContent=text;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>banner.textContent='',4000)};
 const publish=text=>r.localParticipant.publishData(new TextEncoder().encode(text),{reliable:true}).catch(()=>{});
 const announce=text=>{shout(text);publish(SAY+text)};
-const goal=()=>meter.textContent=host?'❤️ '+hearts+' / '+GOAL+' opens the Portal Door':'';
-const openDoor=to=>{pending=to;portal=performance.now();announce('🚪 The Portal Door is opening…');window.mgBg.load().then(()=>{if(!stopped)world=pending},()=>announce('New worlds did not load on the host phone.'))};
-const wear=async(kind,who)=>{try{await window.mgFace.load()}catch{return announce('Face effects did not load on the host phone.')}crown=kind;crownUntil=performance.now()+15000;announce(who+' put a crown on the host 👑')};
+const goal=()=>meter.textContent=host?'❤️ '+hearts:'';
+const openDoor=to=>{return;pending=to;portal=performance.now();announce('🚪 The Portal Door is opening…');window.mgBg.load().then(()=>{if(!stopped)world=pending},()=>announce('New worlds did not load on the host phone.'))};
+const wear=async(kind,who)=>{return;try{await window.mgFace.load()}catch{return announce('Face effects did not load on the host phone.')}crown=kind;crownUntil=performance.now()+15000;announce(who+' put a crown on the host 👑')};
 function heart(){
   if(floats.length<40)floats.push({x:80+Math.random()*560,y:1240,v:5+Math.random()*5,s:44+Math.random()*40});
   if(++hearts>=GOAL){hearts=0;const i=WORLDS.indexOf(world);openDoor(WORLDS[(i+1)%WORLDS.length])}
