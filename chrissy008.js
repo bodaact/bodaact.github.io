@@ -9,7 +9,7 @@ document.head.append(E('style',{},`.c8av{width:100%;height:100%;border-radius:50
 .c8world{height:200px;object-fit:cover;object-position:50% 12%;margin:6px 0 10px}`));
 function chrissyProfile(){
   show(title('Chrissy AI',()=>run(chrissy)()),pic('avatar','c8big','Chrissy AI portrait'),
-    E('p',{style:'text-align:center'},'Your AI. Your seat. Your aura. 💗'),E('p',{className:'note',style:'text-align:center'},'Chrissy is an AI, not a person.'),B('💗 Chat with Chrissy',chrissy,'p'));
+    E('p',{style:'text-align:center'},'Your AI. Your aura. 💗'),E('p',{className:'note',style:'text-align:center'},'Chrissy is an AI, not a person.'),B('💗 Chat with Chrissy',chrissy,'p'));
 }
 const base=chrissy;
 chrissy=async function(start){
@@ -20,7 +20,7 @@ chrissy=async function(start){
   if(!app.querySelector('.bubble'))note.after(pic('studio','c8big c8welcome','Chrissy AI waving in the MG-CORE studio'));
 };
 new MutationObserver(()=>{
-  const h=[...document.querySelectorAll('b')].find(b=>b.textContent==='Worlds (008)');
+  const h=[...document.querySelectorAll('b')].find(b=>b.textContent==='Worlds and scenes');
   if(h&&!h.parentElement.querySelector('.c8world'))h.after(pic('poster','c8big c8world','Chrissy AI beside the Portal Door'));
 }).observe(document.body,{childList:true,subtree:true});
 window.mgChrissyArt=art;

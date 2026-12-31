@@ -1,4 +1,4 @@
-// MG-CORE effects pack. Ideas by Seat 008, rebuilt add-only. PROPOSED until tested on real phones.
+// MG-CORE effects pack. Add-only. PROPOSED until tested on real phones.
 // Camera frames are processed on the device. AI code downloads only when an effect is picked.
 (()=>{
 const LIB='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';

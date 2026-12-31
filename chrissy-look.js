@@ -1,4 +1,4 @@
-// Chrissy screen look (Founder's picture + 008 glass style). Add-only: same buttons, same actions.
+// Chrissy screen look (Founder's picture + glass style). Add-only: same buttons, same actions.
 (()=>{
 const base=chrissy;
 const P={back:'<path d="M15 5l-7 7 7 7"/>',shield:'<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M12 8v5M12 16v.5"/>',
@@ -54,7 +54,7 @@ ${R}>.cl-talk{grid-column:1/-1;order:-20}${R}>.cl-talk button{padding:18px!impor
 ${R} .cl-talk .cl-sub{display:none}
 ${R}>.cl-more{order:5;background:none!important;border:0!important;box-shadow:none!important;color:#c4a5ff;font-size:14px;text-decoration:underline}
 
-/* 008's picture: title row, studio picture, talk bar, message pill */
+/* Picture: title row, studio picture, talk bar, message pill */
 ${R} .cl-head{display:block;text-align:left}
 .cl-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}.cl-top>img{width:54px;height:54px;border-radius:14px;margin-left:auto}
 ${R} .cl-head .cl-back{position:static}
@@ -83,7 +83,7 @@ chrissy=async function(start){
   app.append(E('div',{className:'cl-head'},
     E('div',{className:'cl-top'},E('button',{type:'button',className:'cl-back',ariaLabel:'Back',onclick:()=>back?back.click():home()},icon('back')),E('h1',{},'Chrissy AI'),E('img',{src:'icon-192.png',alt:'MG'})),
     E('div',{className:'cl-hero'},E('img',{src:'chrissy-studio.jpg',alt:'Chrissy, an AI character, waving in the MG-CORE studio'}),
-      E('div',{className:'cl-tag'},E('span',{},'AI assistant'),E('p',{},'Your AI. Your Seat. Your Aura.')),E('div',{className:'cl-plate'},E('small',{},'MG-CORE'),'CHRISSY AI'))));
+      E('div',{className:'cl-tag'},E('span',{},'AI assistant'),E('p',{},'Your AI. Your Aura.')),E('div',{className:'cl-plate'},E('small',{},'MG-CORE'),'CHRISSY AI'))));
   const note=app.querySelector(':scope>.note');if(note){note.classList.add('cl-note');const t=note.textContent;note.replaceChildren(icon('shield'),E('span',{},t))}
   for(const row of app.querySelectorAll(':scope>.row'))if(/Producer/.test(row.textContent)){row.classList.add('cl-skills');for(const b of row.querySelectorAll('button')){const n=clean(b.textContent);b.replaceChildren(icon(n),n)}}
   for(const b of app.querySelectorAll(':scope>button')){const n=clean(b.textContent);

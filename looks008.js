@@ -1,7 +1,7 @@
-// 008 effects pack. Drawn straight onto the camera canvas, so the saved photo or video is the same as the screen.
+// Effects pack. Drawn straight onto the camera canvas, so the saved photo or video is the same as the screen.
 // No ctx.filter or CSS filter: blend layers only.
 (()=>{
-const LOOKS=[['none','None','#444'],['glow','Glow','#ffe9d6'],['rewind','Rewind','#a0783c'],['purple','Seat Purple','#6d28d9'],['pink','Chrissy Pink','#ec4899'],['gold','Gold 001','#d4a017'],['noir','Noir','#111'],['neon','Neon Night','#2563eb'],['vhs','VHS','#0d9488'],['dream','Dream','#c4b5fd'],['fire','Fire','#ea580c'],['ice','Ice','#38bdf8']];
+const LOOKS=[['none','None','#444'],['glow','Glow','#ffe9d6'],['rewind','Rewind','#a0783c'],['purple','Purple','#6d28d9'],['pink','Chrissy Pink','#ec4899'],['gold','Gold','#d4a017'],['noir','Noir','#111'],['neon','Neon Night','#2563eb'],['vhs','VHS','#0d9488'],['dream','Dream','#c4b5fd'],['fire','Fire','#ea580c'],['ice','Ice','#38bdf8']];
 let key='none';
 const small=E('canvas',{width:45,height:80});
 function draw(g,cv){

@@ -1,4 +1,4 @@
-// Creator worlds for every kind of creator, from 008's list. Each one searches its hashtag. Add-only, no database change.
+// Creator worlds for every kind of creator. Each one searches its hashtag. Add-only, no database change.
 (()=>{
 const P='body:not(#_a#_b#_c#_d#_e) #app ';
 const W=[['📚','Teach'],['🔨','Build'],['😂','Laugh'],['🛍️','Sell'],['📈','Grow'],['🤲','Care'],['🏃','Move'],['🎨','Create']];

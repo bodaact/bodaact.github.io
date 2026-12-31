@@ -1,4 +1,4 @@
-// 008's story camera. Add-only: POST and REEL cameras stay as they are; every button here does something real.
+// Story camera. Add-only: POST and REEL cameras stay as they are; every button here does something real.
 (()=>{
 // Remember the live camera stream so Flash can tell whether this phone has a torch.
 let live=null;

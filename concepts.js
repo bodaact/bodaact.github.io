@@ -1,4 +1,4 @@
-// MG Concepts, from 008's list. A button opens only something the app really has; everything else says Soon. Add-only, no database change.
+// MG Concepts. A button opens only something the app really has; everything else says Soon. Add-only, no database change.
 (()=>{
 const P='body:not(#_a#_b#_c#_d#_e) #app ';
 const F=[

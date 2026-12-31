@@ -63,7 +63,7 @@ function dress(){
   const tools=app.querySelector('details.toolbox');if(tools&&tools.parentElement!==dock){tile(tools.querySelector('summary'),'🧰','Tools');dock.append(tools)}
 }
 function tone(){
-  // 008's ruling: Reels, Camera, Live and Messages are dark; Home, Profile and Edit are light. Settings > Dark mode darkens everything.
+  // Rule: Reels, Camera, Live and Messages are dark; Home, Profile and Edit are light. Settings > Dark mode darkens everything.
   const heading=app.querySelector('.bar b')?.textContent||'';
   const night=!!app.querySelector('.reels,.lv-chat,.studio,.s8head,input[placeholder^="Message @"]')||/^(Reels|Messages|Live|Live ended|✦ Chrissy)$/.test(heading);
   const d=true; // Founder theme lock: every screen dark

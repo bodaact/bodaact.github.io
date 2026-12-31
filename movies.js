@@ -19,7 +19,7 @@ const who=()=>{if(pick.who==='A group of friends')return 'A group of '+pick.look
 function movies(){
   const out=E('textarea',{ariaLabel:'Your movie prompt'}),line=E('input',{maxLength:80,ariaLabel:'What the voice says'});let typed=false;
   const write=()=>{
-    if(!typed)line.value=TALENT[pick.talent][1]+' Take your seat on MG.';
+    if(!typed)line.value=TALENT[pick.talent][1]+' Come create on MG.';
     const said=(line.value.trim()||TALENT[pick.talent][1]).replace(/"/g,"'").replace(/\bMG\b/g,'M G');
     out.value='Vertical 8-second commercial. '+who()+' '+PLACE[pick.place]+', '+TALENT[pick.talent][0]+', actively using a smartphone, with the phone screen glowing soft purple. Smooth camera movement, warm cinematic light with purple accents. A confident, warm voiceover says: "'+said+'" Uplifting hip-hop soul beat. No on-screen text, brand names or logos.';
   };

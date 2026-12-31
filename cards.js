@@ -198,7 +198,7 @@ const add=()=>{
     const row=E('div',{className:'mg-cards'},E('div',{},tile('mg-a',P.book,'Create story',story),tile('mg-b',P.reel,'Create reel',()=>create())),
       tall('mg-d',P.spark,'Discover',search),tall('mg-v',P.note,'Vibes',reels),tall('mg-s',P.spark,'Shine',search));
     const cover=E('div',{className:'mg-coverbox'},E('div',{},E('img',{src:'mg8-logo.png',alt:''}),E('span',{},E('b',{},'MG - CORE'),E('small',{},'One Home. All Creators.'))),
-      E('button',{type:'button',className:'mg-cover',ariaLabel:'Chrissy AI. Your AI. Your Seat. Your Aura.',onclick:go(chrissy)},E('img',{src:'mg8-cover.jpg',alt:''})));
+      E('button',{type:'button',className:'mg-cover',ariaLabel:'Chrissy AI. Your AI. Your Aura.',onclick:go(chrissy)},E('img',{src:'mg8-cover.jpg',alt:''})));
     top.after(mind,row,cover);
   }
   const text=app.querySelector('textarea[aria-label=Caption]'),pick=app.querySelector('label.r8pick'),cam=app.querySelector('.cr-cam'),head=app.querySelector(':scope>.bar b');
@@ -219,7 +219,7 @@ const add=()=>{
 new MutationObserver(()=>setTimeout(add,30)).observe(app,{childList:true});add();
 })();
 
-// Slide-up Create menu from 008's pictures: Post, Story, Reel, Live. Every choice opens something the app already has.
+// Slide-up Create menu from the design pictures: Post, Story, Reel, Live. Every choice opens something the app already has.
 (()=>{
 const R='body:not(#_a#_b#_c#_d) .mg-veil';
 const svg=(d,fill)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=d;if(fill)s.classList.add('f');return s};
@@ -332,7 +332,7 @@ ${S}.mg-post>.mg-pill{order:0;align-self:flex-start;width:auto;margin:4px 0 0;pa
 `));
 const dress=()=>{
   const logo=app.querySelector(':scope>.s8top>.s8logo');
-  if(logo&&app.querySelector(':scope>.mg-cards')&&!logo.querySelector('b'))logo.append(E('b',{},'-CORE'),E('small',{},'YOUR AI. YOUR SEAT. YOUR AURA.'));
+  if(logo&&app.querySelector(':scope>.mg-cards')&&!logo.querySelector('b'))logo.append(E('b',{},'-CORE'),E('small',{},'YOUR AI. YOUR AURA.'));
   if(!app.classList.contains('mg-post'))return;
   const bar=app.querySelector(':scope>.bar');
   if(bar&&!bar.querySelector('.mg-next'))bar.append(E('button',{type:'button',className:'mg-next',onclick:()=>[...app.querySelectorAll('button')].find(b=>b.textContent==='Share post')?.click()},'Next'));
@@ -348,7 +348,7 @@ const dress=()=>{
 new MutationObserver(()=>setTimeout(dress,90)).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});dress();
 })();
 
-// 008's final list: the Inbox bubble gets its lightning, and "Members" sits beside the AI label.
+// Final list: the Inbox bubble gets its lightning, and "Members" sits beside the AI label.
 (()=>{
 const dress=()=>{
   const inbox=app.querySelector(':scope>.s8top button[aria-label=Messages] svg');

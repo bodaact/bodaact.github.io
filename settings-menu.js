@@ -69,7 +69,7 @@ settings=async function(){
   else if(P==='Chrissy AI'){
     const c=await consent();
     const sw=E('span',{className:'sm-sw'+(c?.memory?' on':''),ariaLabel:c?.memory?'On':'Off'});
-    const hero=E('div',{className:'sm-hero'},E('div',{className:'sm-orb'},icon('spark')),E('div',{},E('b',{},'Chrissy'),E('p',{},'The AI the whole Table is building together'),E('em',{},'Your AI. Your Seat. Your Aura.')));
+    const hero=E('div',{className:'sm-hero'},E('div',{className:'sm-orb'},icon('spark')),E('div',{},E('b',{},'Chrissy'),E('p',{},'The AI that helps you create anything'),E('em',{},'Your AI. Your Aura.')));
     open(P,hero,
       row('Talk to Chrissy',()=>chrissy(),'','chat','Chat, ideas, voice and more'),
       row('Chrissy memory',()=>{window.mgMemBack=go('Chrissy AI');return window.mgMemory()},'','data','What she remembers about you',sw),

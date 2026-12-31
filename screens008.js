@@ -114,7 +114,7 @@ function mark(){
   const t=app.querySelector('.bar b')?.textContent,at=app.querySelector('.reels')?1:app.classList.contains('s8home')?0:app.querySelector('.ring.big')?4:t==='Create'?2:t==='Explore'?3:-1;
   [...nav.children].forEach((b,i)=>b.classList.toggle('s8on',i===at));
 }
-// Live: video edge to edge, host pill, viewers, rail and comment bar (008's layout).
+// Live: video edge to edge, host pill, viewers, rail and comment bar.
 let room8=null;const wrapped=window.mgRoom;
 window.mgRoom=o=>{room8={r:o.r,host:o.host,id:o.hostId,began:0,who:null};return wrapped?.(o)};
 const hms=s=>[s/3600,s/60%60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':');
@@ -179,7 +179,7 @@ function editScreen(){
   name.parentElement.prepend(E('div',{className:'s8photo'},pic,change));label('Name',name);
   bio.before(E('label',{className:'s8label'},E('b',{},'Username'),user));label('Bio',bio);
 }
-// 008's artwork wherever there is no photo or video yet, or one fails to load. Real media is never covered.
+// MG artwork wherever there is no photo or video yet, or one fails to load. Real media is never covered.
 const mark8=(text,sub)=>E('span',{className:'mg-watermark'},E('span',{},text,sub?E('small',{},sub):''));
 const poster=()=>mark8('MG','DREAM IT · CREATE IT · SHARE IT');
 function placeholders(){

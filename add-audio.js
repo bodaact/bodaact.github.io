@@ -1,4 +1,4 @@
-// Add audio, from 008's screen. Song search uses Apple's own search: its 30-second clips only preview a song and link to it
+// Add audio. Song search uses Apple's own search: its 30-second clips only preview a song and link to it
 // (Apple does not allow them as sound in videos). Your own recording or file does go into the video. Add-only.
 window.mgNoArt='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#2a1458"/><path d="M10 16V8l6-1.5v8" fill="none" stroke="#c4a5ff" stroke-width="1.5"/><circle cx="8.5" cy="16" r="1.8" fill="#c4a5ff"/><circle cx="14.5" cy="14.5" r="1.8" fill="#c4a5ff"/></svg>');
 (()=>{

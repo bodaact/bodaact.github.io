@@ -1,4 +1,4 @@
-// Home screen look (Founder's picture from 008). Add-only: same posts, same buttons, same actions.
+// Home screen look (Founder's picture). Add-only: same posts, same buttons, same actions.
 (()=>{
 const R='#app:has(>.s8top):has(>.stories)';
 const m=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
@@ -29,7 +29,7 @@ ${R} article>.s8act .hl-dots{font-size:20px;letter-spacing:1px}
 ${R} article>.s8act:not(.hl-open) .hl-extra{display:none!important}
 ${R}:has(>.hl-ai)>.tools .mg-btn-primary{display:none!important}
 
-/* closer to 008: picture-first cards, side buttons, neon edges, star field */
+/* closer to the picture: picture-first cards, side buttons, neon edges, star field */
 body:has(#app>.s8top){background:radial-gradient(1.5px 1.5px at 12% 18%,#c9a6ff,transparent),radial-gradient(1.5px 1.5px at 78% 9%,#7fd8ff,transparent),radial-gradient(1.5px 1.5px at 64% 47%,#ff9ad5,transparent),radial-gradient(1.5px 1.5px at 8% 72%,#8fb8ff,transparent),radial-gradient(1.5px 1.5px at 91% 81%,#d9b3ff,transparent),radial-gradient(600px 320px at 0 0,rgba(123,47,255,.45),transparent 62%),radial-gradient(600px 420px at 100% 25%,rgba(255,46,154,.28),transparent 62%),radial-gradient(520px 420px at 0 80%,rgba(46,157,255,.2),transparent 62%),#0b0220!important}
 ${R} .tabs button.mg-chip{border:1px solid rgba(190,120,255,.45)!important;box-shadow:0 0 12px rgba(123,47,255,.35)!important;font-size:15px!important;padding:10px 18px!important}
 ${R} .tabs button.mg-chip.on{box-shadow:0 0 20px rgba(196,75,255,.8)!important}
