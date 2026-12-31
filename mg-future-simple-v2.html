@@ -1,0 +1,140 @@
+<!DOCTYPE html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MG</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07040f;color:#fff;font-family:system-ui;padding-bottom:92px}
+.cover{height:150px;background:linear-gradient(180deg,#2b0057,#ff2fb355),radial-gradient(circle at 80% 20%,#7b2ff7,transparent 45%)}
+.card{margin:-52px 14px 0;background:rgba(20,10,40,.82);border:1px solid #ff2fb366;border-radius:26px;padding:16px;backdrop-filter:blur(14px)}
+.avatar{width:86px;height:86px;border-radius:50%;background:linear-gradient(135deg,#7b2ff7,#ff2fb3);
+display:grid;place-items:center;font-size:38px;font-weight:900;box-shadow:0 0 0 3px #ff2fb3,0 0 22px #ff2fb3}
+.stats{display:flex;gap:30px;margin:-68px 0 22px 104px;text-align:center}
+.stats b{display:block;font-size:20px}.stats span{font-size:12px;opacity:.7}
+h1{margin:4px 0;font-size:26px}.sub{opacity:.75;margin:0 0 14px}
+.row{display:flex;gap:8px}.row button{flex:1;padding:12px;border-radius:99px;border:1px solid #ffffff33;
+background:#ffffff14;color:#fff;font-weight:800}
+.row .main{background:linear-gradient(90deg,#7b2ff7,#ff2fb3);border:0}
+.dock{display:flex;justify-content:space-between;margin:14px;padding:14px 10px;border-radius:24px;
+background:rgba(20,10,40,.82);border:1px solid #ff2fb355}
+.dock button{background:none;border:0;color:#fff;font-size:22px;font-weight:700}
+.dock span{display:block;font-size:11px;margin-top:4px}
+.tabs{display:flex;gap:26px;padding:4px 20px;font-weight:800}.tabs .on{color:#ff5ce1}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:12px}
+.grid div{aspect-ratio:3/4;border-radius:14px;background:linear-gradient(160deg,#31105e,#120826);
+display:grid;place-items:center;font-size:30px;overflow:hidden}
+.grid video{width:100%;height:100%;object-fit:cover}
+.nav{position:fixed;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-around;
+align-items:center;background:rgba(16,7,36,.92);border:1px solid #ff2fb355;border-radius:28px;padding:9px}
+.nav button{background:none;border:0;color:#fff;font-weight:700;font-size:12px}
+.nav .plus{width:56px;height:56px;border-radius:50%;font-size:28px;
+background:linear-gradient(135deg,#7b2ff7,#ff2fb3);box-shadow:0 0 22px #ff2fb3}
+#cam{position:fixed;inset:0;background:#000;z-index:50;display:none}#cam.open{display:block}
+#camVideo{width:100%;height:100%;object-fit:cover}
+.pill{position:absolute;top:54px;left:50%;transform:translateX(-50%);background:rgba(30,5,60,.75);
+border:1px solid #ff2fb3;color:#fff;padding:11px 22px;border-radius:99px;font-weight:800}
+.icon{position:absolute;right:14px;width:48px;height:48px;border-radius:16px;border:0;
+background:rgba(0,0,0,.5);color:#fff;font-size:20px}
+#closeCam{left:14px;right:auto;top:54px;border-radius:50%}
+#flipBtn{top:54px}.tool1{top:130px}.tool2{top:196px}
+.filters{position:absolute;bottom:196px;width:100%;display:flex;gap:10px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
+.filters button{flex:0 0 auto;width:62px;height:62px;border-radius:50%;border:2px solid #fff6;
+background:rgba(20,10,40,.8);color:#fff;font-weight:700;font-size:11px}
+.filters button.on{border-color:#ff2fb3;box-shadow:0 0 16px #ff2fb3}
+#rec{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);width:84px;height:84px;
+border-radius:50%;border:6px solid #ff2fb3;background:#fff;touch-action:none;box-shadow:0 0 30px #ff2fb3}
+#rec.on{background:#ff1744;border-radius:26px}
+#hud{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);
+padding:8px 18px;border-radius:99px;font-weight:900;white-space:nowrap}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99;display:none;
+background:#1d0b3d;border:1px solid #ff2fb3;padding:10px 18px;border-radius:99px;font-weight:800}
+.avatar{object-fit:cover;padding:0}
+.navpic{width:22px;height:22px;border-radius:50%;object-fit:cover}
+</style><link rel="icon" href="mg-logo.png"><meta name="robots" content="noindex"></head><body>
+<div id="toast"></div><div class="cover"></div>
+<div class="card">
+ <img class="avatar" src="mg-logo.png" alt="MG">
+ <div class="stats"><div><b id="postCount">3</b><span>Posts</span></div>
+ <div><b>0</b><span>Followers</span></div><div><b>0</b><span>Following</span></div></div>
+ <h1>Boda Him ✓</h1><p class="sub">@bodaact · Creator · Music · Film<br>New York · Only one in the city 🏙️</p>
+ <div class="row"><button class="main" onclick="toast('Edit profile')">Edit profile</button>
+ <button onclick="navigator.clipboard?.writeText(location.href);toast('Profile link copied')">Share</button>
+ <button onclick="toast('MG Plus')">✦ Plus</button></div>
+</div>
+<div class="dock" id="dock"></div>
+<div class="tabs"><span class="on">Posts</span><span>Reels</span><span>Tagged</span></div>
+<div class="grid" id="grid"><div>🎵</div><div>🎬</div><div>👑</div></div>
+<nav class="nav">
+ <button onclick="toast('Home')">⌂<br>Home</button>
+ <button onclick="toast('Reels')">▣<br>Reels</button>
+ <button class="plus" id="createBtn">+</button>
+ <button onclick="toast('Chrissy AI')">✦<br>Chrissy AI</button>
+ <button onclick="scrollTo({top:0,behavior:'smooth'})"><img class="navpic" src="mg-logo.png" alt=""><br>Profile</button>
+</nav>
+<div id="cam">
+ <video id="camVideo" playsinline muted></video>
+ <button class="icon" id="closeCam">✕</button>
+ <button class="pill" onclick="toast('Add sound: music next')">🎵 Sound</button>
+ <button class="icon" id="flipBtn">🔄</button>
+ <button class="icon tool1" onclick="toast('Flash: phone controlled')">⚡</button>
+ <button class="icon tool2" onclick="nextFilter()">✨</button>
+ <div class="filters" id="filters"></div>
+ <button id="rec"></button><div id="hud">Tap or hold to record</div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';
+ clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2000);}
+[['🎵','Music'],['🎬','Movies'],['👑','Creators'],['🔴','Live'],['🏷️','Deals'],['📻','MG Radio']]
+.forEach(([icon,label])=>{let b=document.createElement('button');
+ b.innerHTML=icon+'<span>'+label+'</span>';b.onclick=()=>toast(label+' opened');
+ $('dock').appendChild(b);});
+const F=[['Original','none'],['Glow','brightness(1.15) saturate(1.3)'],
+['Neon','saturate(2.2) hue-rotate(35deg)'],['Film','sepia(.5) contrast(1.1)'],
+['Mono','grayscale(1) contrast(1.2)'],['Fade','brightness(1.12) contrast(.82) saturate(.75)']];
+let fi=0,filter='none';
+F.forEach(([name,css],i)=>{let b=document.createElement('button');b.textContent=name;
+ if(!i)b.className='on';b.onclick=()=>setFilter(i);$('filters').appendChild(b);});
+function setFilter(i){fi=(i+F.length)%F.length;filter=F[fi][1];
+ $('camVideo').style.filter=filter;
+ document.querySelectorAll('#filters button').forEach((b,j)=>b.classList.toggle('on',j===fi));
+ toast(F[fi][0]);}
+function nextFilter(){setFilter(fi+1);}
+let stream,facing='user',recorder,chunks=[],sec=0,timer,downAt=0,toggled=false,posts=3;
+async function startCam(){stream?.getTracks().forEach(t=>t.stop());
+ stream=await navigator.mediaDevices.getUserMedia({
+  video:{facingMode:facing,width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:60}},
+  audio:true});
+ $('camVideo').srcObject=stream;await $('camVideo').play();
+ let s=stream.getVideoTracks()[0].getSettings();
+ $('hud').textContent=s.width+'x'+s.height+' · tap or hold';}
+$('createBtn').onclick=async()=>{$('cam').classList.add('open');
+ try{await startCam();}catch(e){$('hud').textContent='Allow camera · use HTTPS link';}};
+$('closeCam').onclick=()=>{stopRec();stream?.getTracks().forEach(t=>t.stop());
+ $('cam').classList.remove('open');};
+$('flipBtn').onclick=async()=>{facing=facing==='user'?'environment':'user';await startCam();};
+function startRec(){if(!stream||recorder?.state==='recording')return;
+ chunks=[];sec=0;
+ let mime=['video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+ recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:20000000});
+ recorder.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ recorder.onstop=postVideo;recorder.start(250);$('rec').classList.add('on');
+ timer=setInterval(()=>{sec++;$('hud').textContent='🔴 '+sec+'s';},1000);}
+function stopRec(){if(recorder?.state==='recording')recorder.stop();
+ clearInterval(timer);$('rec').classList.remove('on');toggled=false;}
+function postVideo(){
+ let url=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
+ let cell=document.createElement('div'),v=document.createElement('video');
+ v.src=url;v.controls=true;v.playsInline=true;v.style.filter=filter;
+ cell.appendChild(v);$('grid').prepend(cell);
+ $('postCount').textContent=++posts;
+ stream?.getTracks().forEach(t=>t.stop());$('cam').classList.remove('open');
+ toast('Posted · '+sec+' seconds');}
+let btn=$('rec');
+btn.addEventListener('pointerdown',e=>{e.preventDefault();
+ btn.setPointerCapture(e.pointerId);downAt=Date.now();
+ toggled?stopRec():startRec();});
+btn.addEventListener('pointerup',e=>{e.preventDefault();
+ let held=Date.now()-downAt;
+ if(held>350)stopRec();
+ else if(recorder?.state==='recording')toggled=true;});
+btn.addEventListener('contextmenu',e=>e.preventDefault());
+</script></body></html>
