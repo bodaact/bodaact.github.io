@@ -1,5 +1,5 @@
 // MG-CORE Music Studio. Add-only. Free tools that run on the phone. No AI, no uploads.
-// Chrissy stays off.
+// Feature list proposed by Seat 003. Chrissy stays off.
 (()=>{
 const KEY=()=>'mgStudio:'+me.id;
 const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY()));return Array.isArray(v)?v:[]}catch{return[]}};

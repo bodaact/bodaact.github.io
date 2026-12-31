@@ -1,4 +1,4 @@
-// "Fixed" Chrissy screen. Add-only: same real buttons and actions, new arrangement.
+// 008 "Fixed" Chrissy screen. Add-only: same real buttons and actions, new arrangement.
 (()=>{
 const base=chrissy,R='#app:has(.cl-head)';
 document.head.append(E('style',{},`
@@ -55,7 +55,7 @@ chrissy=async function(start){
 };
 })();
 
-// "2030" look on top. Add-only.
+// 008 "2030" look on top. Add-only.
 (()=>{
 const base=chrissy,R='#app:has(.cl-head)';
 document.head.append(E('style',{},`
@@ -97,7 +97,7 @@ chrissy=async function(start){
   head.querySelector('.cl-hero>img').src='chrissy-2030.jpg';
   head.querySelector('.cl-hero>img').alt='Chrissy, an AI character, inside a glowing ring';
   head.querySelector('.cl-tag').replaceChildren(E('span',{},'AI ASSISTANT'),E('p',{},'Here to help you create'));
-  head.append(E('h2',{className:'cl-h2'},'Tell Chrissy ',E('span',{},'what to build')),E('p',{className:'cl-h3'},'Your AI. Your Aura.'));
+  head.append(E('h2',{className:'cl-h2'},'Tell Chrissy ',E('span',{},'what to build')),E('p',{className:'cl-h3'},'Your AI. Your Seat. Your Aura.'));
   const input=app.querySelector(':scope>input');input.placeholder='Tell Chrissy what to build';
   // voice.js and chrissy-voice.js find the box by its first name, so they have already run.
   const mic=app.querySelector('.cl-talk button');

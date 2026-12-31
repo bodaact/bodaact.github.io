@@ -1,4 +1,4 @@
-// Caption helpers for the New Post screen: hashtags and a ready-made MG caption. Add-only, no database. Not AI.
+// Caption helpers from 008's New Post screen: hashtags and a ready-made MG caption. Add-only, no database. Not AI.
 (()=>{
 const P='body:not(#_a#_b#_c#_d#_e) #app ';
 const tagsFrom=text=>{

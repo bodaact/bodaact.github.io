@@ -1,4 +1,4 @@
-// Packs: Worlds, Text and stickers, Captions, Voice. Everything is drawn or mixed into what gets saved.
+// 008 packs: Worlds, Text and stickers, Captions, Voice. Everything is drawn or mixed into what gets saved.
 (()=>{
 const W=720,H=1280;
 // ---- Worlds
@@ -65,7 +65,7 @@ camera=async function(){
   const add=(panel,...els)=>{const box=E('div',{},...els);box.dataset.panel=panel;rows.push(box);sheet.append(box)};
   const chips=(names,fn)=>{const list=names.map(n=>{const x=B(n,async()=>{if(await fn(n)!==false)list.forEach(y=>y.classList.toggle('p8',y===x))},'w8');return x});return E('div',{className:'lk-row'},...list)};
   // Worlds
-  add('Effects',E('b',{},'Worlds and scenes'),chips(['No world',...Object.keys(WORLDS)],async n=>{
+  add('Effects',E('b',{},'Worlds (008)'),chips(['No world',...Object.keys(WORLDS)],async n=>{
     if(n==='No world'){world=null;window.mgBg.set('off');return}
     say('Loading worlds… the first time can take a while.');try{await window.mgBg.load();say('')}catch{say('Worlds did not load on this device. Filters still work.');return false}
     world=n;window.mgBg.set('custom')}));

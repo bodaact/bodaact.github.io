@@ -1,4 +1,4 @@
-// Create screen: paste-a-link box, preview, switch. Add-only: same Share and Story buttons, no database change.
+// 008's Create screen: paste-a-link box, preview, switch. Add-only: same Share and Story buttons, no database change.
 (()=>{
 if(nav.children[2])nav.children[2].onclick=run(()=>create()); // the menu button was still opening the old screen
 const base=create,R='#app:has(.cr-link)';
