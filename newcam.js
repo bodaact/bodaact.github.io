@@ -127,8 +127,9 @@ for(const[name,[css,noise,edges,tint,strength]]of Object.entries(LOOKS)){
 }
 
 document.head.append(E('style',{},`
-.nc{position:fixed;inset:0;z-index:1000;background:#05010d;color:#fff;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.nc{position:fixed;inset:0;z-index:1000;background:#05010d;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #msg{z-index:1100}
+.nc-zoom{position:absolute;z-index:1;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));padding:5px 10px;border-radius:999px;background:#160c27d9;color:#fff;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
 .nc canvas.nc-view{touch-action:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;margin:0;max-height:none;border-radius:0}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-b{all:unset!important;box-sizing:border-box!important;cursor:pointer!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;color:#fff!important;background:none;border:0;box-shadow:none!important;margin:0!important;min-height:0;-webkit-tap-highlight-color:transparent!important;text-shadow:0 1px 4px rgba(0,0,0,.7)!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-b:focus-visible{outline:2px solid #ff2fb3!important}
@@ -153,7 +154,7 @@ html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-fx .on canvas{border-color:#ff2fb
 .nc-mid{display:flex;align-items:center;justify-content:space-between;padding:10px 28px}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-gal,html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-wand{width:52px!important;height:52px!important;border-radius:14px!important;background:rgba(10,4,24,.6)!important;border:1.5px solid rgba(255,255,255,.55)!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-wand{border-radius:50%!important;border:0!important}
-html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-rec{width:78px!important;height:78px!important;border-radius:50%!important;background:#fff!important;border:6px solid #e54bd8!important;box-shadow:0 0 22px #7b2ff7!important;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-rec{width:78px!important;height:78px!important;border-radius:50%!important;background:#fff!important;border:6px solid #e54bd8!important;box-shadow:0 0 22px #7b2ff7!important;touch-action:none!important;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-rec.on{background:#ff2e6a!important;border-radius:24px!important}
 html body .nc-modes{display:flex!important;justify-content:space-around!important;padding:2px 10px!important}
 html body #ncam.nc:not(#_a#_b#_c#_d#_e#_f) .nc-modes .nc-b{padding:6px 8px!important;color:#bdb4d6!important;font-weight:600!important;border-bottom:3px solid transparent!important}
@@ -260,14 +261,14 @@ const store=async(mode,f)=>{const d=await drafts();return new Promise((ok,no)=>{
 let close=null;
 async function open(){
   close?.();window.mgStopSound?.();
-  let stream=null,facing='user',effect='Original',mode='VIDEO',beauty=false,wait_=0,flash='Off',raf=0,rec=null,chunks=[],timer=0,counting=0,dead=false,ac=null,playing=null,analyser=null,holding=0;
+  let stream=null,facing='user',effect='Original',mode='VIDEO',beauty=false,wait_=0,flash='Off',raf=0,rec=null,chunks=[],timer=0,counting=0,dead=false,ac=null,playing=null,analyser=null;
   const song={file:null,buf:null,name:'',start:0,vol:.8,voice:1};
   const items=[];let bg=null,cells=0,shots=[],drag=null,busyBoom=false;
   const video=E('video',{muted:true,playsInline:true,autoplay:true}),view=E('canvas',{width:W,height:H,className:'nc-view'}),g=view.getContext('2d');
   const btn=(cls,label,f,...kids)=>E('button',{type:'button',className:'nc-b '+cls,ariaLabel:label,onclick:f},...kids);
   const root=E('div',{className:'nc',id:'ncam'}),big=E('div',{className:'nc-big'}),time=E('div',{className:'nc-time'});
   const audioCtx=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
-  const shut=()=>{if(dead)return;dead=true;stopPick();try{navigator.audioSession.type='auto'}catch{}for(const v of root.querySelectorAll('.nc-done video'))v.pause();cancelAnimationFrame(raf);clearInterval(timer);clearInterval(counting);clearTimeout(holding);stopSong();
+  const shut=()=>{if(dead)return;dead=true;stopPick();try{navigator.audioSession.type='auto'}catch{}for(const v of root.querySelectorAll('.nc-done video'))v.pause();cancelAnimationFrame(raf);clearInterval(timer);clearInterval(counting);clearGestures();document.removeEventListener("visibilitychange",cameraVisibility);stopSong();
     if(rec?.state==='recording'){rec.onstop=null;rec.stop()}stream?.getTracks().forEach(t=>t.stop());ac?.close().catch(()=>{});root.remove();watch.disconnect();close=null};
   close=shut;
   // If another screen is opened underneath, the camera turns itself off.
@@ -288,7 +289,7 @@ async function open(){
     try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:{echoCancellation:true,noiseSuppression:true}})}
     catch{try{stream=await navigator.mediaDevices.getUserMedia({video:v});say('Microphone is off, so your voice will not be recorded.')}catch{return say('Allow the camera for this site, then open it again.')}}
     if(dead)return stream.getTracks().forEach(t=>t.stop());
-    video.srcObject=stream;await video.play().catch(()=>{});torch();
+    video.srcObject=stream;await video.play().catch(()=>{});torch();syncTrackZoom();
   }
   const beat=()=>{if(analyser&&playing){const d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);let s=0;for(let i=0;i<8;i++)s+=d[i];return Math.pow(s/2040,2)}
     return Math.pow(Math.max(0,Math.cos(performance.now()/1000*Math.PI*4)),4)}; // no song: 120 beats a minute
@@ -298,7 +299,7 @@ async function open(){
     if(root.querySelector('.nc-done'))return;
     const w=video.videoWidth,h=video.videoHeight;if(!w&&!bg)return;
     const k=Math.max(W/w,H/h),sw=W/k,sh=H/k;
-    const b=beat(),z=effect==='Beat Sync'?1+.08*b:1; // Beat Sync punches in on each beat
+    const b=beat(),z=renderZoom()*(effect==='Beat Sync'?1+.08*b:1); // Beat Sync punches in on each beat
     if(bg){g.fillStyle=ramp(g,W,H,...bg);g.fillRect(0,0,W,H)}else{g.save();g.translate(W/2,H/2);g.scale(z,z);g.translate(-W/2,-H/2);if(facing==='user'){g.translate(W,0);g.scale(-1,1)}g.drawImage(video,(w-sw)/2,(h-sh)/2,sw,sh,0,0,W,H);g.restore()}
     if(beauty){soft(g,view,.3,'source-over');soft(g,view,.16)}
     EFFECTS[effect](g,view,b);
@@ -307,28 +308,171 @@ async function open(){
     if(frame++%12===0&&!fx.hidden)thumbs.forEach(([name,c])=>{const t=c.getContext('2d');t.drawImage(view,0,0,W,H,0,-50,116,206);if(name!==effect&&effect==='Original')EFFECTS[name](t,c,.8)});
   }
 
-  // Words and stickers: drag to move, two fingers to resize, drop on the top bar to delete.
-  const bin=E('div',{className:'nc-bin',hidden:true},'Drop here to delete'),fingers=new Map();let pinch=0;
-  const point=e=>{const r=view.getBoundingClientRect(),k=Math.max(r.width/W,r.height/H);return{x:(e.clientX-r.left-(r.width-W*k)/2)/k,y:(e.clientY-r.top-(r.height-H*k)/2)/k}};
-  view.style.touchAction='none';
-  view.addEventListener('pointerdown',e=>{const p=point(e);fingers.set(e.pointerId,p);
-    if(!drag){drag=[...items].reverse().find(t=>Math.abs(p.x-t.x)<Math.max(70,t.size*t.text.length*.35)&&Math.abs(p.y-t.y)<t.size)||null;if(drag){bin.hidden=false;view.setPointerCapture(e.pointerId)}}});
-  view.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;const p=point(e);fingers.set(e.pointerId,p);if(!drag)return;
-    if(fingers.size>1){const[a,b]=[...fingers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)drag.size=Math.max(24,Math.min(240,drag.size*d/pinch));pinch=d}else{drag.x=p.x;drag.y=p.y}});
-  for(const n of ['pointerup','pointercancel'])view.addEventListener(n,e=>{const p=point(e);fingers.delete(e.pointerId);pinch=0;if(fingers.size||!drag)return;
-    if(e.clientY<90&&n==='pointerup')items.splice(items.indexOf(drag),1);drag=null;bin.hidden=true});
+  const bin=E('div',{className:'nc-bin',hidden:true},'Drop here to delete');
+  const shown=E('div',{className:'nc-name'});
+  const zoomPill=E('span',{className:'nc-zoom',ariaLabel:'Camera zoom'},'1.0x');
+  const pointers=new Map();
+  let zoom=1,displayZoom=1,lastZoomFrame=0,hardwareJob=null,unsupportedTrack=null;
+  let press=null,pinch=null,multiTouch=false,previewTouch=null,lastTap=null,fade=0;
+  const clampZoom=value=>Math.max(1,Math.min(3,value));
 
-  // Swipe the camera picture left or right for the next effect. A drag on words or a sticker moves it instead.
-  const shown=E('div',{className:'nc-name'});let from=null,fade=0;
-  view.addEventListener('pointerdown',e=>{from=!drag&&fingers.size===1?{x:e.clientX,y:e.clientY}:null;if(from)view.setPointerCapture(e.pointerId)});
-  view.addEventListener('pointerup',e=>{if(!from)return;const dx=e.clientX-from.x,dy=e.clientY-from.y;from=null;if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy))return;
-    const all=[...fx.children],at=all.findIndex(b=>b.classList.contains('on')),next=all[(at+(dx<0?1:-1)+all.length)%all.length];next.click();fx.scrollLeft=next.offsetLeft-(fx.clientWidth-next.offsetWidth)/2; // scrollIntoView would move the whole camera
-    
-    shown.textContent=effect==='Original'?'Normal':effect;clearTimeout(fade);fade=setTimeout(()=>shown.textContent='',900)});
+  function setZoom(value){
+    zoom=clampZoom(value);
+    zoomPill.textContent=zoom.toFixed(1)+'x';
+  }
+  // The canvas is both the live preview and the source for photos and recordings.
+  // Apply the remaining digital crop after any optical zoom so the two don't multiply.
+  function renderZoom(){
+    const now=performance.now();
+    displayZoom+=(zoom-displayZoom)*(1-Math.exp(-Math.min(50,now-lastZoomFrame)/45));
+    lastZoomFrame=now;
+    const track=stream?.getVideoTracks()[0];
+    const range=track?.getCapabilities?.().zoom;
+    const optical=range? (track.getSettings?.().zoom||Math.max(1,range.min||1))/Math.max(1,range.min||1):1;
+    syncTrackZoom();
+    return Math.max(1,displayZoom/optical);
+  }
+  function syncTrackZoom(){
+    const track=stream?.getVideoTracks()[0];
+    if(!track||track===unsupportedTrack||hardwareJob===track)return;
+    const range=track.getCapabilities?.().zoom;
+    const current=track.getSettings?.().zoom;
+    if(!range||!Number.isFinite(current))return;
+    const base=Math.max(1,range.min||1),step=range.step||.01;
+    const target=Math.min(range.max,base+Math.floor(((zoom-1)*base+1e-6)/step)*step);
+    if(Math.abs(target-current)<step*.5)return;
+    hardwareJob=track;
+    Promise.resolve().then(()=>track.applyConstraints({advanced:[{zoom:target}]}))
+      .then(()=>{if(Math.abs((track.getSettings?.().zoom??current)-current)<step*.5)unsupportedTrack=track})
+      .catch(()=>{unsupportedTrack=track})
+      .finally(()=>{if(hardwareJob===track)hardwareJob=null});
+  }
 
+  const point=e=>{
+    const box=view.getBoundingClientRect(),scale=Math.max(box.width/W,box.height/H);
+    return {x:(e.clientX-box.left-(box.width-W*scale)/2)/scale,y:(e.clientY-box.top-(box.height-H*scale)/2)/scale};
+  };
+  function pinchDistance(ids){
+    const [a,b]=ids.map(id=>pointers.get(id));
+    return Math.hypot(a.x-b.x,a.y-b.y);
+  }
+  function clearGestures(){
+    clearTimeout(press?.timer);
+    if(press?.held)stop();
+    press=pinch=previewTouch=lastTap=null;
+    pointers.clear();
+    multiTouch=false;
+    bin.hidden=true;
+  }
+  function cameraVisibility(){
+    if(document.hidden)clearGestures();
+  }
+  function applyDragZoom(gesture,y){
+    setZoom(gesture.zoom+(gesture.y-y)/300);
+    // Rebase only at a limit so reversing direction responds immediately.
+    if(zoom===1||zoom===3){gesture.y=y;gesture.zoom=zoom}
+  }
+  function cameraPointerDown(e){
+    if(e.button!==0)return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const position={x:e.clientX,y:e.clientY,at:performance.now()};
+    pointers.set(e.pointerId,position);
+    if(pointers.size>1){
+      multiTouch=true;
+      previewTouch=lastTap=null;
+      bin.hidden=true;
+      if(press){
+        clearTimeout(press.timer);
+        press.zoomCancelled=true;
+      }
+      if(!pinch&&!opening&&rec?.state!=='recording'){
+        const ids=[...pointers.keys()].slice(0,2);
+        pinch={ids,distance:Math.max(1,pinchDistance(ids)),zoom};
+      }
+      return;
+    }
+    if(e.currentTarget===shutter){
+      lastTap=null;
+      const gesture={id:e.pointerId,y:e.clientY,zoom,held:false,zoomCancelled:false};
+      press=gesture;
+      if(!cells&&!counting&&!busyBoom&&!opening&&!finishing&&rec?.state!=='recording'&&stream&&video.videoWidth&&mode!=='BOOMERANG'){
+        gesture.timer=setTimeout(()=>{
+          if(press!==gesture||multiTouch)return;
+          gesture.held=true;
+          applyDragZoom(gesture,pointers.get(gesture.id).y);
+          startRecording(gesture);
+        },250);
+      }
+      return;
+    }
+    const p=point(e);
+    const item=[...items].reverse().find(t=>Math.abs(p.x-t.x)<Math.max(70,t.size*t.text.length*.35)&&Math.abs(p.y-t.y)<t.size);
+    previewTouch={...position,id:e.pointerId,item};
+    bin.hidden=!item;
+  }
+  function cameraPointerMove(e){
+    e.preventDefault();
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch?.ids.includes(e.pointerId)){
+      const distance=pinchDistance(pinch.ids);
+      setZoom(pinch.zoom*distance/pinch.distance);
+      if(zoom===1||zoom===3){pinch.distance=Math.max(1,distance);pinch.zoom=zoom}
+    }else if(!multiTouch&&press?.id===e.pointerId&&press.held&&!press.zoomCancelled){
+      applyDragZoom(press,e.clientY);
+    }else if(!multiTouch&&previewTouch?.id===e.pointerId&&previewTouch.item){
+      Object.assign(previewTouch.item,point(e));
+    }
+  }
+  function cameraPointerEnd(e){
+    e.preventDefault();
+    if(!pointers.delete(e.pointerId))return;
+    const released=e.type==='pointerup';
+    if(pinch?.ids.includes(e.pointerId))pinch=null;
+    if(press?.id===e.pointerId){
+      const gesture=press;
+      press=null;
+      clearTimeout(gesture.timer);
+      if(gesture.held)stop();
+      else if(released&&!multiTouch)toggleShutter();
+    }
+    if(previewTouch?.id===e.pointerId){
+      const {x,y,at,item}=previewTouch;
+      previewTouch=null;
+      bin.hidden=true;
+      const dx=e.clientX-x,dy=e.clientY-y,now=performance.now();
+      if(released&&!multiTouch){
+        if(item){
+          if(e.clientY<90)items.splice(items.indexOf(item),1);
+        }else if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)){
+          const buttons=[...fx.children];
+          const current=buttons.findIndex(button=>button.classList.contains('on'));
+          const next=buttons[(current+(dx<0?1:-1)+buttons.length)%buttons.length];
+          selectEffect(next.ariaLabel,next);
+          fx.scrollLeft=next.offsetLeft-(fx.clientWidth-next.offsetWidth)/2;
+          shown.textContent=effect==='Original'?'Normal':effect;
+          clearTimeout(fade);
+          fade=setTimeout(()=>shown.textContent='',900);
+          lastTap=null;
+        }else if(Math.hypot(dx,dy)<12&&now-at<250){
+          if(lastTap&&now-lastTap.at<300&&Math.hypot(x-lastTap.x,y-lastTap.y)<28){
+            setZoom(1);
+            lastTap=null;
+          }else lastTap={x,y,at:now};
+        }else lastTap=null;
+      }else lastTap=null;
+    }
+    if(!pointers.size)multiTouch=false;
+  }
+
+  function selectEffect(name,button){
+    effect=name;
+    for(const choice of fx.children)choice.classList.toggle('on',choice===button);
+  }
   // Effects row: each circle is a live picture of you with that effect.
   const thumbs=[],fx=E('div',{className:'nc-fx'},...Object.keys(EFFECTS).map(name=>{const c=E('canvas',{width:116,height:116});thumbs.push([name,c]);
-    const b=btn(name==='Original'?'on':'',name,()=>{effect=name;[...fx.children].forEach(x=>x.classList.toggle('on',x===b))},c,E('span',{},name));return b}));
+    const b=btn(name==='Original'?'on':'',name,()=>selectEffect(name,b),c,E('span',{},name));return b}));
 
   // Sound.
   function stopSong(){try{playing?.stop()}catch{}playing=null;stopPick()}
@@ -575,12 +719,23 @@ async function open(){
     const blob=await new Promise(r=>view.toBlob(r,'image/jpeg',.92));off();torch();
     if(blob)review(new File([blob],'mg-photo.jpg',{type:'image/jpeg'}));
   }
-  async function record(){
+  let finishing=false,recordingRequest=0;
+  function startRecording(gesture){
+    record(gesture).catch(error=>{
+      if(!dead){stop();say(error.message||'Recording could not start.')}
+    });
+  }
+  async function record(gesture){
     const type=VT();if(!type||!view.captureStream)return say('This browser cannot record video. Photo still works.');
-    if(opening)return;
+    if(opening||finishing||!stream||dead||rec?.state==='recording')return;
+    const request=++recordingRequest;
     window.mgStopSound?.();closeSheet();stopSong();
-    if(!stream.getAudioTracks().length){const held=holding===-1;audioCtx();opening=true;await micBack();opening=false;
-      if(dead||(held&&holding!==-1))return;} // the finger came up while the microphone was opening
+    if(!stream.getAudioTracks().length){
+      audioCtx();
+      opening=true;
+      try{await micBack()}finally{opening=false}
+    }
+    if(dead||document.hidden||request!==recordingRequest||(gesture&&press!==gesture))return;
     const out=view.captureStream(30),mic=stream.getAudioTracks();
     if(mic.length||song.buf){const ctx=audioCtx(),dest=ctx.createMediaStreamDestination();
       if(mic.length){const gain=ctx.createGain();gain.gain.value=song.voice;ctx.createMediaStreamSource(new MediaStream(mic)).connect(gain);gain.connect(dest)}
@@ -588,7 +743,7 @@ async function open(){
       dest.stream.getAudioTracks().forEach(t=>out.addTrack(t))}
     chunks=[];rec=new MediaRecorder(out,{mimeType:type,videoBitsPerSecond:4e6});
     rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    rec.onstop=()=>{const t=type.split(';')[0];review(new File(chunks,'mg-video.'+(t==='video/mp4'?'mp4':'webm'),{type:t}))};
+    rec.onstop=()=>{finishing=false;const t=type.split(';')[0];review(new File(chunks,'mg-video.'+(t==='video/mp4'?'mp4':'webm'),{type:t}))};
     rec.start();shutter.classList.add('on');let s=0;time.textContent='0:00';
     timer=setInterval(()=>{s++;time.textContent='0:'+String(s).padStart(2,'0');if(s>=MAX)stop()},1000);
   }
@@ -604,7 +759,11 @@ async function open(){
       r.stop();await done;out.remove();const t=type.split(';')[0];review(new File(parts,'mg-boomerang.'+(t==='video/mp4'?'mp4':'webm'),{type:t}));
     }finally{busyBoom=false;shutter.classList.remove('on');time.textContent=''}
   }
-  function stop(){clearInterval(timer);time.textContent='';shutter.classList.remove('on');stopSong();if(rec?.state==='recording')rec.stop()}
+  function stop(){
+    ++recordingRequest;
+    clearInterval(timer);time.textContent='';shutter.classList.remove('on');stopSong();
+    if(rec?.state==='recording'){finishing=true;rec.stop()}
+  }
   function countdown(then){
     if(!wait_)return then();let n=wait_;big.textContent=n;
     counting=setInterval(()=>{if(--n)return big.textContent=n;clearInterval(counting);counting=0;big.textContent='';then()},1000);
@@ -636,20 +795,26 @@ async function open(){
     root.append(panel);edit.play();if(from){cap.value=from.caption||'';edit.wake()}
   }
 
-  const shutter=btn('nc-rec','Record',()=>{
+  function toggleShutter(){
     if(!video.videoWidth&&!bg)return say('The camera is not ready.');
-    if(holding===-1){holding=0;return}
-    if(counting||busyBoom)return;
-    if(rec?.state==='recording')return stop();
-    countdown(mode==='VIDEO'?record:mode==='BOOMERANG'?boomerang:photo);
+    if(counting||busyBoom||finishing)return;
+    if(rec?.state==='recording'||opening)return stop();
+    countdown(mode==='VIDEO'?()=>startRecording():mode==='BOOMERANG'?boomerang:photo);
+  }
+  const shutter=btn('nc-rec','Record',null);
+  for(const target of [view,shutter]){
+    target.addEventListener('pointerdown',cameraPointerDown);
+    target.addEventListener('pointermove',cameraPointerMove);
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])target.addEventListener(event,cameraPointerEnd);
+    target.addEventListener('contextmenu',e=>e.preventDefault());
+  }
+  // Keyboard activation is independent of the pointer gesture.
+  shutter.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    e.preventDefault();
+    if(!e.repeat&&!pointers.size)toggleShutter();
   });
-  // Hold the button to record, let go to stop. A tap works as before.
-  shutter.addEventListener('pointerdown',e=>{
-    if(mode==='BOOMERANG'||cells||counting||busyBoom||rec?.state==='recording'||!(video.videoWidth||bg))return;
-    try{shutter.setPointerCapture(e.pointerId)}catch{}
-    clearTimeout(holding);holding=setTimeout(()=>{holding=-1;record()},300)});
-  for(const ev of ['pointerup','pointercancel'])shutter.addEventListener(ev,()=>{if(holding===-1){stop();setTimeout(()=>holding=0,50)}else clearTimeout(holding)});
-  shutter.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('visibilitychange',cameraVisibility);
   const modes=E('div',{className:'nc-modes'},...['Story','Normal','Video','Boomerang','Live'].map(name=>{const b=btn(name==='Video'?'on':'',name,async()=>{
     if(rec?.state==='recording')return;
     if(name==='Live'){shut();await profile(me.id);await wait(400);const live=[...app.querySelectorAll('.hi button')].find(x=>x.textContent.includes('Live'));return live?live.click():say('Live is on your profile.')}
@@ -657,9 +822,9 @@ async function open(){
   const gallery=E('input',{type:'file',accept:'image/*,video/mp4,video/webm,video/quicktime',hidden:true,ariaLabel:'Gallery file'});
   gallery.onchange=()=>{const f=gallery.files[0];if(f)review(f);gallery.value=''};
 
-  root.append(view,bin,shown,
+  root.append(view,bin,shown,zoomPill,
     E('div',{className:'nc-top'},E('img',{src:'mg-mark.png',alt:'MG'}),btn('nc-x','Close camera',()=>{shut();home()},svg(I.x)),btn('nc-add','Add sound',soundSheet,svg(I.note),addLabel),
-      btn('nc-flip','Flip camera',()=>{if(rec?.state==='recording')return;facing=facing==='user'?'environment':'user';start()},svg(I.flip))),
+      btn('nc-flip','Flip camera',()=>{if(press||opening||finishing||rec?.state==='recording')return;facing=facing==='user'?'environment':'user';start()},svg(I.flip))),
     side,time,big,
     E('div',{className:'nc-low'},fx,E('div',{className:'nc-mid'},btn('nc-gal','Gallery',()=>gallery.click(),svg(I.pic)),shutter,btn('nc-wand','Show effects',()=>{fx.hidden=!fx.hidden},svg(I.wand))),modes),gallery);
   show(mark);watch.observe(app,{childList:true});document.body.append(root);draw();
